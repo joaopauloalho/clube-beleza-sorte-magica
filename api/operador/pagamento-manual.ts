@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { mensagemDoBanco, validarEstorno, validarPagamentoManual } from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+import { mensagemDoBanco, validarEstorno, validarPagamentoManual } from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 /** Baixa manual (dinheiro, Pix direto) e estorno da baixa. Tudo fica na auditoria. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {

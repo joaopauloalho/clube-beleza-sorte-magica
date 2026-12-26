@@ -4,8 +4,8 @@ import {
   validarCriarGrupo,
   validarExcluirGrupo,
   validarRenomearGrupo,
-} from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+} from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 /** Criar, renomear e apagar grupo vazio. A adesão continua em reservar_cota. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {

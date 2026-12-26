@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { assinarCorpo, assinaturaConfere, compararSegredo } from '../_lib/signature'
-import { clienteServico } from '../_lib/supabase-admin'
-import { efeitoNoMembro, interpretarEvento } from '../_lib/webhook-eventos'
+import { assinarCorpo, assinaturaConfere, compararSegredo } from '../_lib/signature.js'
+import { clienteServico } from '../_lib/supabase-admin.js'
+import { efeitoNoMembro, interpretarEvento } from '../_lib/webhook-eventos.js'
 
 export const config = { api: { bodyParser: false } }
 

@@ -1,5 +1,5 @@
-import { PIX_NAO_LIBERADO } from '../../src/lib/copy'
-import { GROUP_SIZE } from '../../src/lib/plans'
+import { PIX_NAO_LIBERADO } from '../../src/lib/copy.js'
+import { GROUP_SIZE } from '../../src/lib/plans.js'
 
 export interface DecisaoCobranca {
   cobrar: boolean

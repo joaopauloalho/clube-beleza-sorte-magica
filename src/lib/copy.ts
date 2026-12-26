@@ -1,4 +1,4 @@
-import { formatarReais } from './format'
+import { formatarReais } from './format.js'
 
 /**
  * Pendências que o João ainda não decidiu. Só o painel do operador pode mostrar estes textos.

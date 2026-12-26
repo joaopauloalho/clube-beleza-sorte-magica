@@ -1,4 +1,4 @@
-import { formatarReais } from './format'
+import { formatarReais } from './format.js'
 
 export type PlanSlug = 'essencial' | 'radiante' | 'suprema'
 

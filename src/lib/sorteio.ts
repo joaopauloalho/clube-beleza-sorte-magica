@@ -1,4 +1,4 @@
-import { DRAWS_PER_MONTH } from './plans'
+import { DRAWS_PER_MONTH } from './plans.js'
 
 export interface MembroParaSorteio {
   id: string

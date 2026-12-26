@@ -6,11 +6,11 @@ import {
   rotuloSituacao,
   sorteadaDaLinha,
   type FiltroDaTela,
-} from '../../src/lib/lista-operador'
-import { saldoDoCredito, type UsoParaSaldo } from '../../src/lib/saldo-credito'
-import { centavosParaPlanilha, dataParaPlanilha, planilha } from '../_lib/csv'
-import { mensagemDoBanco, validarPlanilha } from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+} from '../../src/lib/lista-operador.js'
+import { saldoDoCredito, type UsoParaSaldo } from '../../src/lib/saldo-credito.js'
+import { centavosParaPlanilha, dataParaPlanilha, planilha } from '../_lib/csv.js'
+import { mensagemDoBanco, validarPlanilha } from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 interface LeadBruto {
   id: string

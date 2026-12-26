@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { criarClienteAbacate, ForaDoModoTesteError } from '../_lib/abacatepay'
-import { decidirCobranca, pixAutomaticoLigado } from '../_lib/cobranca'
-import { clienteServico, usuarioDoBearer } from '../_lib/supabase-admin'
-import { getPlanBySlug, precoEmCentavos } from '../../src/lib/plans'
-import { apenasDigitos, normalizarWhatsapp } from '../../src/lib/validations'
+import { criarClienteAbacate, ForaDoModoTesteError } from '../_lib/abacatepay.js'
+import { decidirCobranca, pixAutomaticoLigado } from '../_lib/cobranca.js'
+import { clienteServico, usuarioDoBearer } from '../_lib/supabase-admin.js'
+import { getPlanBySlug, precoEmCentavos } from '../../src/lib/plans.js'
+import { apenasDigitos, normalizarWhatsapp } from '../../src/lib/validations.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).end()

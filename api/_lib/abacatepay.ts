@@ -1,4 +1,4 @@
-import { corpoAssinaturaPix, corpoCliente, corpoProdutoMensal, type AssinaturaPixInput, type ProdutoAssinaturaInput } from './cobranca'
+import { corpoAssinaturaPix, corpoCliente, corpoProdutoMensal, type AssinaturaPixInput, type ProdutoAssinaturaInput } from './cobranca.js'
 
 export const ABACATEPAY_BASE_URL = 'https://api.abacatepay.com/v2'
 

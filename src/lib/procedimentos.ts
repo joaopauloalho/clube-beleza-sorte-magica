@@ -1,5 +1,5 @@
-import { formatarReais } from './format'
-import { bonusEmServicos, PLANS } from './plans'
+import { formatarReais } from './format.js'
+import { bonusEmServicos, PLANS } from './plans.js'
 
 /**
  * Tabela de referência enviada pelo João. Os preços de cada plano são os valores

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy'
-import { PLANS } from './plans'
+import { TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy.js'
+import { PLANS } from './plans.js'
 
 export const SLUGS = PLANS.map((plan) => plan.slug) as ['essencial', 'radiante', 'suprema']
 

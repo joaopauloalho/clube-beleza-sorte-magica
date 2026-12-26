@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { filtrarElegiveis, sortear } from '../../src/lib/sorteio'
-import { lerEstadoDoCalendario } from '../_lib/calendario-servidor'
-import { mensagemDoBanco } from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+import { filtrarElegiveis, sortear } from '../../src/lib/sorteio.js'
+import { lerEstadoDoCalendario } from '../_lib/calendario-servidor.js'
+import { mensagemDoBanco } from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).end()
