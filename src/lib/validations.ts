@@ -64,23 +64,19 @@ export const listaEsperaSchema = z.object({
   instagram: z
     .string()
     .refine((valor) => normalizarInstagram(valor) !== undefined, 'Confira o @ do Instagram ou deixe em branco'),
-  autorizou: z.literal(true, {
-    errorMap: () => ({ message: 'Marque a autorização: é por WhatsApp que a clínica avisa a abertura das vagas' }),
-  }),
+  autorizou: z.literal(true, { error: 'Marque a autorização: é por WhatsApp que a clínica avisa a abertura das vagas' }),
 })
 
 export type ListaEsperaInput = z.infer<typeof listaEsperaSchema>
 
 export const adesaoSchema = z.object({
-  plano: z.enum(SLUGS, { errorMap: () => ({ message: 'Selecione um plano' }) }),
+  plano: z.enum(SLUGS, { error: 'Selecione um plano' }),
   nome: z.string().trim().min(3, 'Nome deve ter pelo menos 3 caracteres').max(120),
   email: z.string().trim().email('E-mail inválido').max(160),
   senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(72),
   cpf: cpfSchema,
   whatsapp: whatsappSchema,
-  aceitouRegulamento: z.literal(true, {
-    errorMap: () => ({ message: 'É preciso aceitar o regulamento.' }),
-  }),
+  aceitouRegulamento: z.literal(true, { error: 'É preciso aceitar o regulamento.' }),
   optInWhatsapp: z.boolean(),
 })
 

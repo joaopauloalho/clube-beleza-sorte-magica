@@ -44,3 +44,24 @@ test('cada campo com erro fica com a própria mensagem, uma só', () => {
   const logada = adesaoSchema.omit({ email: true, senha: true }).safeParse({ plano: 'suprema', nome: 'Ana Teste', cpf: '', whatsapp: '43988887777', aceitouRegulamento: true, optInWhatsapp: false })
   assert.deepEqual(Object.keys(errosPorCampo(logada.error!)), ['cpf'])
 })
+
+test('quem erra o formulário lê o texto do site, e não o da biblioteca', () => {
+  const whatsapp = 'Informe um WhatsApp com DDD. Exemplo: (43) 98888-7777'
+  const lista = listaEsperaSchema.safeParse({ nome: 'A', whatsapp: '123', instagram: 'ana lima', autorizou: false })
+  assert.deepEqual(errosPorCampo(lista.error!), {
+    nome: 'Escreva seu nome, com pelo menos 3 letras',
+    whatsapp,
+    instagram: 'Confira o @ do Instagram ou deixe em branco',
+    autorizou: 'Marque a autorização: é por WhatsApp que a clínica avisa a abertura das vagas',
+  })
+  const adesao = adesaoSchema.safeParse({ plano: 'essencial', nome: 'A', email: 'ana', senha: '123', cpf: '', whatsapp: '', aceitouRegulamento: false, optInWhatsapp: false })
+  assert.deepEqual(errosPorCampo(adesao.error!), {
+    plano: 'Selecione um plano',
+    nome: 'Nome deve ter pelo menos 3 caracteres',
+    email: 'E-mail inválido',
+    senha: 'A senha precisa ter pelo menos 8 caracteres',
+    cpf: 'CPF inválido',
+    whatsapp,
+    aceitouRegulamento: 'É preciso aceitar o regulamento.',
+  })
+})
