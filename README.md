@@ -66,6 +66,8 @@ Ela grava em `texto_consentimento` o texto atual de `src/lib/copy.ts` (Clube Uni
 
 Não há `UPDATE` nem `DELETE` em `public.leads`. As 5 leads continuam como estão, inclusive o WhatsApp repetido: a coluna `dedupe_whatsapp` nasce `false` para as linhas que já existem e o índice único vale só onde ela é `true`. Linhas novas entram no índice. Se o WhatsApp já existir em qualquer lead, a função devolve “já cadastrado” ou recusa a adesão, sem alterar a linha antiga.
 
+**Ainda não aplicada:** `supabase/migrations/20261226120000_consentimento_sem_pendencias.sql`. Ela tira os trechos `[A DEFINIR]` de `texto_consentimento`. Aplique junto com o deploy desta versão: o texto gravado precisa ser o mesmo que a pessoa leu.
+
 Os 3 planos permanecem nas mesmas linhas, achados pelo nome. Na primeira execução da migration de funções, preço, crédito, brinde e desconto anteriores foram para colunas `*_legado`. Os números comerciais são os da fonte única (`src/lib/plans.ts`): Essencial 50/600/700/17%/10%, Radiante 75/900/1200/25%/15%, Suprema 100/1200/1700/33%/20%. O texto de brinde antigo não é apagado; a interface não o exibe. O bônus em serviços mostrado no site é o crédito menos as 12 mensalidades.
 
 Papel de admin ou operador, com o uuid de Authentication → Users:
@@ -79,7 +81,7 @@ values ('00000000-0000-0000-0000-000000000000', 'admin');
 
 ## AbacatePay, só teste
 
-Pix Automático precisa estar habilitado na conta, também no modo de teste. Enquanto não estiver, deixe `ABACATEPAY_PIX_AUTOMATICO_ENABLED` fora de `true`. A adesão termina na confirmação da cota e mostra `[A DEFINIR: liberação do Pix Automático na AbacatePay]`. Ninguém é cobrado.
+Pix Automático precisa estar habilitado na conta, também no modo de teste. Enquanto não estiver, deixe `ABACATEPAY_PIX_AUTOMATICO_ENABLED` fora de `true`. A adesão termina na confirmação da cota e mostra “O Pix Automático ainda não está liberado.”. Ninguém é cobrado.
 
 Quando a flag estiver `true` e o grupo chegar a 24:
 
@@ -123,4 +125,4 @@ O script clona https://github.com/AbacatePay/abacatepay-mcp em `tools/abacatepay
 
 ## Pendências no texto
 
-Tudo que ainda não foi decidido aparece como `[A DEFINIR: ...]`: regulamento, política de cancelamento, se o crédito soma com o desconto de membro, se o crédito sai de uma vez ou em etapas, validade, serviços elegíveis, gateway e tempo mínimo de CNPJ para Pix Automático, liberação do Pix Automático na conta, política de WhatsApp e vínculo das leads já existentes com uma conta nova.
+Tudo que ainda não foi decidido fica em `A_DEFINIR` (`src/lib/copy.ts`) e só aparece no painel do operador, nunca nas telas públicas nem na área da integrante: regulamento, política de cancelamento, se o crédito soma com o desconto de membro, se o crédito sai de uma vez ou em etapas, validade, serviços elegíveis, gateway e tempo mínimo de CNPJ para Pix Automático, liberação do Pix Automático na conta, política de WhatsApp e vínculo das leads já existentes com uma conta nova.

@@ -1,4 +1,4 @@
-import { A_DEFINIR } from '../../src/lib/copy'
+import { PIX_NAO_LIBERADO } from '../../src/lib/copy'
 import { GROUP_SIZE } from '../../src/lib/plans'
 
 export interface DecisaoCobranca {
@@ -28,7 +28,7 @@ export function decidirCobranca(input: {
     return {
       cobrar: false,
       motivo: 'pix_nao_liberado',
-      aviso: A_DEFINIR.pixLiberacao,
+      aviso: PIX_NAO_LIBERADO,
     }
   }
   return { cobrar: true, motivo: 'liberado', aviso: null }

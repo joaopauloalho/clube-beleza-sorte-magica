@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { formatarReais } from './format'
 import {
+  aproximarMilhar,
   economia,
   exemploAnoSuprema,
   fraseBonusSuprema,
@@ -67,10 +68,11 @@ test('o ganho da assinatura não se mistura com o crédito do sorteio', () => {
   assert.equal(porSlug.suprema.soma - porSlug.suprema.pagaAno, 849)
   assert.equal(porSlug.suprema.ganhoNome, 'Microagulhamento')
   assert.equal(porSlug.suprema.soma, 2049)
-  assert.match(porSlug.suprema.quase ?? '', /quase/)
-  assert.match(porSlug.suprema.quase ?? '', /2\.000/)
-  assert.equal(porSlug.essencial.quase, null)
-  assert.equal(porSlug.radiante.quase, null)
+  assert.match(porSlug.suprema.aproximado ?? '', /^mais de R\$\s2\.000$/)
+  assert.match(aproximarMilhar(1960) ?? '', /^quase R\$\s2\.000$/)
+  assert.equal(aproximarMilhar(2000), null)
+  assert.equal(porSlug.essencial.aproximado, null)
+  assert.equal(porSlug.radiante.aproximado, null)
   for (const oferta of Object.values(porSlug)) {
     assert.equal(oferta.credito, oferta.soma - oferta.ganhoTabela)
   }
