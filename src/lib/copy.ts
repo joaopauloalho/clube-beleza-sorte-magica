@@ -29,7 +29,7 @@ export const LINHA_DE_APOIO = 'Mais que um clube. Um movimento de mulheres que e
 export const PIX_NAO_LIBERADO = 'O Pix Automático ainda não está liberado.'
 
 export const REGRA_SORTEIO =
-  '24 pessoas por grupo · 2 sorteadas todo mês · 3 nos meses 4 e 8 · todas sorteadas até o mês 12'
+  '24 pessoas por grupo · 2 sorteadas todo mês · 3 nos meses 4 e 8 · todas sorteadas até o mês 11'
 
 /** Os dois textos de aceite são gravados pelo banco (texto_consentimento). Mudou aqui, precisa de migration nova. */
 export const TEXTO_REGULAMENTO =
@@ -71,6 +71,6 @@ export const PASSOS = [
   },
   {
     titulo: '4. Sorteio mensal',
-    descricao: 'Todo mês, 2 pessoas em dia podem ser sorteadas. Nos meses 4 e 8 são 3, só entre quem está em dia. Quem está em dia é sorteada até o mês 12.',
+    descricao: 'Todo mês, 2 pessoas em dia podem ser sorteadas. Nos meses 4 e 8 são 3, só entre quem está em dia. Quem está em dia é sorteada até o mês 11.',
   },
 ] as const

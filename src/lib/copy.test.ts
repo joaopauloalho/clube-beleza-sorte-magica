@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { GRUPOS_PROCEDIMENTOS } from './procedimentos'
-import { imaginePrimeiraMensalidade, LINHA_CHANCE, LINHA_SORTEIO, TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy'
+import { ULTIMO_MES_COM_SORTEIO } from './calendarioDoGrupo'
+import { imaginePrimeiraMensalidade, LINHA_CHANCE, LINHA_SORTEIO, PASSOS, REGRA_SORTEIO, TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy'
 import { PLANS } from './plans'
 
 const proibido = /dobra|dia seguinte|poucos dias|logo em seguida|vai ganhar|m\/12/i
@@ -59,6 +60,11 @@ test('pendências não aparecem para o público nem para a integrante', () => {
   }
   assert.equal(TEXTO_REGULAMENTO.includes('A DEFINIR'), false)
   assert.equal(TEXTO_OPTIN_WHATSAPP.includes('A DEFINIR'), false)
+})
+
+test('o prazo do sorteio é o mesmo no aceite, na regra pública e no calendário', () => {
+  const prazo = `até o mês ${ULTIMO_MES_COM_SORTEIO}`
+  for (const texto of [TEXTO_REGULAMENTO, REGRA_SORTEIO, PASSOS[3].descricao]) assert.ok(texto.includes(prazo), texto)
 })
 
 test('as telas públicas não mostram a conta da chance nem a frase de dobrar', () => {
