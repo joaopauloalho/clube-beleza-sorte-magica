@@ -97,7 +97,7 @@ export function ListaDeEspera({ op }: { op: Operador }) {
     <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
       <CardHeader className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle className="font-serif text-[24px] font-normal">Lista de espera</CardTitle>
+          <CardTitle className="font-display text-[24px] font-normal">Lista de espera</CardTitle>
           <Button type="button" size="sm" variant="outline" disabled={baixando || linhas.length === 0} onClick={() => void baixar()}>
             {baixando ? 'Baixando…' : 'Baixar planilha'}
           </Button>

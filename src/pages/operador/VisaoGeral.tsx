@@ -9,7 +9,7 @@ function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string | numbe
     <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
       <CardContent className="space-y-1 p-5">
         <p className="text-sm text-[#6B5560]">{rotulo}</p>
-        <p className="font-serif text-[34px] leading-none text-[#2A1420]">{valor}</p>
+        <p className="font-display text-[34px] leading-none text-[#2A1420]">{valor}</p>
         {nota && <p className="text-sm text-[#6B5560]">{nota}</p>}
       </CardContent>
     </Card>

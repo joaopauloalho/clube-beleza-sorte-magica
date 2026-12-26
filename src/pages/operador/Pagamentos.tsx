@@ -91,7 +91,7 @@ export function Pagamentos({ op, grupoId }: { op: Operador; grupoId: string }) {
     <div className="space-y-4">
       <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
         <CardHeader className="space-y-3">
-          <CardTitle className="font-serif text-[24px] font-normal">Quem ainda não pagou</CardTitle>
+          <CardTitle className="font-display text-[24px] font-normal">Quem ainda não pagou</CardTitle>
           <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
             <div className="w-full max-w-[240px] space-y-2">
               <Label htmlFor="mes">Mês da mensalidade</Label>
@@ -134,7 +134,7 @@ export function Pagamentos({ op, grupoId }: { op: Operador; grupoId: string }) {
       {aviso && <p role="status" className="rounded-2xl border border-[#D9CCC5] bg-white p-4 text-[15px]">{aviso}</p>}
 
       <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
-        <CardHeader><CardTitle className="font-serif text-[24px] font-normal">Pagos à mão neste mês</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="font-display text-[24px] font-normal">Pagos à mão neste mês</CardTitle></CardHeader>
         <CardContent>
           <ul className="divide-y divide-[#E4D9D3]">
             {manuaisDoMes.length === 0 && <li className="py-3 text-[15px] text-[#6B5560]">Nenhum em {nomeDoMesEscolhido}.</li>}

@@ -114,7 +114,7 @@ export function Sorteios({ op, grupoId }: { op: Operador; grupoId: string }) {
       {proximo && (
         <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
           <CardHeader>
-            <CardTitle className="font-serif text-[24px] font-normal">Sorteio de {mesDaData(diaPrevisto)}</CardTitle>
+            <CardTitle className="font-display text-[24px] font-normal">Sorteio de {mesDaData(diaPrevisto)}</CardTitle>
             <p className="text-sm text-[#6B5560]">Mês {proximo.mes} de 12, marcado para {formatarData(diaPrevisto)}.</p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -165,7 +165,7 @@ export function Sorteios({ op, grupoId }: { op: Operador; grupoId: string }) {
 
       {textoCanal && (
         <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
-          <CardHeader><CardTitle className="font-serif text-[24px] font-normal">Texto para o Canal</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="font-display text-[24px] font-normal">Texto para o Canal</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <pre className="whitespace-pre-wrap rounded-xl bg-[#F7F2EF] p-3 font-sans text-[15px]">{textoCanal}</pre>
             <Button variant="outline" size="sm" onClick={() => void copiar(textoCanal, 'Texto copiado.')}>Copiar texto</Button>
@@ -175,7 +175,7 @@ export function Sorteios({ op, grupoId }: { op: Operador; grupoId: string }) {
 
       <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-          <CardTitle className="font-serif text-[24px] font-normal">Calendário do grupo</CardTitle>
+          <CardTitle className="font-display text-[24px] font-normal">Calendário do grupo</CardTitle>
           {aindaNaoSorteadas > 0 && mesesFeitos < ULTIMO_MES_COM_SORTEIO && (
             <Button variant="outline" size="sm" onClick={() => { setMotivo(''); setAviso(null); setRefazendo(true) }}>Redistribuir meses restantes</Button>
           )}
