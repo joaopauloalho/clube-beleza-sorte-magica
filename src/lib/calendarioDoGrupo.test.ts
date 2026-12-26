@@ -11,14 +11,17 @@ import {
   validarCalendario,
 } from './calendarioDoGrupo'
 
-test('para 24 pessoas o calendário padrão é o que o site já publica', () => {
-  assert.deepEqual(calendarioPadrao(24), [...SORTEADAS_POR_MES])
-})
-
 test('para 50 pessoas todas são sorteadas até o mês 11 e o mês 12 fica sem sorteio', () => {
   const cal = calendarioPadrao(50)
   assert.deepEqual(cal, [5, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 0])
   assert.equal(somar(cal), 50)
+  assert.deepEqual(cal, [...SORTEADAS_POR_MES])
+})
+
+test('grupo que começa menor tem calendário do tamanho dele', () => {
+  assert.deepEqual(calendarioPadrao(12), [1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 0])
+  assert.deepEqual(calendarioPadrao(30), [3, 3, 2, 3, 3, 3, 2, 3, 3, 3, 2, 0])
+  assert.deepEqual(calendarioPadrao(37), [3, 4, 3, 4, 3, 4, 3, 4, 3, 3, 3, 0])
 })
 
 test('o padrão fecha a conta para qualquer tamanho de 12 a 120', () => {
@@ -102,6 +105,12 @@ test('depois de um cancelamento o resto do calendário é refeito para quem sobr
   assert.equal(somar(novo), 49)
   assert.equal(novo[11], 0)
   assert.ok(Math.max(...novo.slice(2, 11)) - Math.min(...novo.slice(2, 11)) <= 1)
+})
+
+test('grupo pequeno com desistência não fica com mês vazio no meio', () => {
+  // 12 pessoas, 1 mês sorteado, 3 desistências: sobram 8 para os meses 2 a 11.
+  assert.deepEqual(refazerRestante(calendarioPadrao(12), 1, 8), [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0])
+  assert.throws(() => editarMes(calendarioPadrao(12), { mes: 3, quantidade: 0, tamanho: 12, mesesJaSorteados: 1 }), /pelo menos 1/)
 })
 
 test('refazer o restante recusa sobra quando já não há mês para sortear', () => {

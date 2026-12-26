@@ -1,70 +1,55 @@
 import { formatarReais } from './format.js'
 
-export type PlanSlug = 'essencial' | 'radiante' | 'suprema'
+export type PlanSlug = 'suprema' | 'radiante'
 
 export interface Plan {
   slug: PlanSlug
-  /** Nome já gravado nas 3 linhas de public.planos. */
+  /** Nome gravado na linha ativa de public.planos. */
   nome: string
   mensalidade: number
   total12: number
   credito: number
   /** Fração da coluna bonus_clinica_pct. O bônus em reais da tela é credito − total12. */
   bonusClinica: number
-  /** Desconto do preço de membro enquanto a pessoa não foi sorteada. */
+  /** Desconto do preço de membro, durante os 12 meses, com a mensalidade em dia. */
   precoMembro: number
   destaque: boolean
 }
 
-export const GROUP_SIZE = 24
-export const DRAWS_PER_MONTH = 2
+/** Máximo de vagas do grupo único. O grupo pode começar com menos (TAMANHO_MINIMO_DO_GRUPO). */
+export const GROUP_SIZE = 50
 export const CYCLE_MONTHS = 12
 
 /**
- * Fonte única dos três planos.
- * Essencial 50/600/700/17%/10%, Radiante 75/900/1200/25%/15%, Suprema 100/1200/1700/33%/20%.
- * O crédito 1200 da Radiante está em `20261111053000_credito_radiante_1200.sql`.
- * A fração `bonusClinica` continua a coluna já gravada. O bônus em reais é `credito - total12`.
+ * Fonte única dos dois planos à venda, do principal para o de entrada.
+ * As linhas ativas de public.planos são as da migration 20261226180000. O Essencial e os preços
+ * antigos continuam lá, inativos, para quem assinou antes.
  */
 export const PLANS: readonly Plan[] = [
   {
-    slug: 'essencial',
-    nome: 'Beleza Essencial',
-    mensalidade: 50,
-    total12: 600,
-    credito: 700,
-    bonusClinica: 0.17,
-    precoMembro: 0.1,
-    destaque: false,
+    slug: 'suprema',
+    nome: 'Beleza Suprema',
+    mensalidade: 149,
+    total12: 1788,
+    credito: 2400,
+    bonusClinica: 0.34,
+    precoMembro: 0.2,
+    destaque: true,
   },
   {
     slug: 'radiante',
     nome: 'Beleza Radiante',
-    mensalidade: 75,
-    total12: 900,
-    credito: 1200,
-    bonusClinica: 0.25,
+    mensalidade: 99,
+    total12: 1188,
+    credito: 1500,
+    bonusClinica: 0.26,
     precoMembro: 0.15,
     destaque: false,
-  },
-  {
-    slug: 'suprema',
-    nome: 'Beleza Suprema',
-    mensalidade: 100,
-    total12: 1200,
-    credito: 1700,
-    bonusClinica: 0.33,
-    precoMembro: 0.2,
-    destaque: true,
   },
 ] as const
 
 export function getPlanBySlug(slug: string | null | undefined): Plan | undefined {
   return PLANS.find((plan) => plan.slug === slug)
-}
-
-export function getPlanByNome(nome: string | null | undefined): Plan | undefined {
-  return PLANS.find((plan) => plan.nome === nome)
 }
 
 export function precoEmCentavos(reais: number): number {

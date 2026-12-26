@@ -1,24 +1,27 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { filtrarElegiveis, sortear } from '../../src/lib/sorteio.js'
+import { ULTIMO_MES_COM_SORTEIO } from '../../src/lib/calendarioDoGrupo.js'
+import { filtrarElegiveis, quantidadeDoMes, sortear } from '../../src/lib/sorteio.js'
 import { lerEstadoDoCalendario } from '../_lib/calendario-servidor.js'
-import { mensagemDoBanco } from '../_lib/operador-validacao.js'
+import { dataIso, ehUuid, mensagemDoBanco } from '../_lib/operador-validacao.js'
 import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).end()
 
   try {
-    await exigirOperador(req.headers.authorization)
-    const grupoId = String(req.body?.grupoId ?? '')
-    const data = String(req.body?.data ?? '')
-    if (!/^[0-9a-f-]{36}$/i.test(grupoId)) return res.status(400).json({ erro: 'Grupo inválido.' })
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ erro: 'Data inválida. Use AAAA-MM-DD.' })
+    const operador = await exigirOperador(req.headers.authorization)
+    const grupoId = req.body?.grupoId
+    const data = dataIso(req.body?.data)
+    if (!ehUuid(grupoId)) return res.status(400).json({ erro: 'Grupo inválido.' })
+    if (!data) return res.status(400).json({ erro: 'Informe a data do sorteio.' })
 
     const admin = clienteServico()
     const estado = await lerEstadoDoCalendario(admin, grupoId)
     if (!estado.calendario) return res.status(409).json({ erro: mensagemDoBanco('calendario_nao_definido') })
-    const quantidadeDoMes = estado.calendario[estado.mesesJaSorteados] ?? 0
-    if (quantidadeDoMes <= 0) return res.status(409).json({ erro: mensagemDoBanco('mes_sem_sorteio') })
+    const mes = estado.mesesJaSorteados + 1
+    const prevista = estado.calendario[mes - 1] ?? 0
+    if (mes > ULTIMO_MES_COM_SORTEIO) return res.status(409).json({ erro: mensagemDoBanco('ciclo_encerrado') })
+    if (prevista <= 0 && mes < ULTIMO_MES_COM_SORTEIO) return res.status(409).json({ erro: mensagemDoBanco('mes_sem_sorteio') })
 
     const membrosBusca = await admin
       .from('membros')
@@ -35,15 +38,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         status: membro.status ?? '',
       })),
     )
-    const escolhidos = sortear(elegiveis, Math.random, quantidadeDoMes)
-    if (escolhidos.length === 0) {
-      return res.status(409).json({ erro: 'Nenhuma integrante em dia e ainda não sorteada neste grupo.' })
-    }
+    const escolhidos = sortear(elegiveis, quantidadeDoMes(mes, prevista, elegiveis.length), Math.random)
+    if (escolhidos.length === 0) return res.status(409).json({ erro: mensagemDoBanco('sem_elegiveis') })
 
     const aplicado = await admin.rpc('aplicar_sorteio', {
       p_grupo_id: grupoId,
       p_data: data,
       p_sorteados: escolhidos.map((item) => item.membroId),
+      p_ator: operador.id,
     })
     if (aplicado.error) {
       return res.status(409).json({ erro: mensagemDoBanco(aplicado.error.message) })

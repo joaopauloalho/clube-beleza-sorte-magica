@@ -2,22 +2,30 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PIX_NAO_LIBERADO } from '../../src/lib/copy'
 import { exigirDevMode, ForaDoModoTesteError, lerDevMode } from './abacatepay'
-import { corpoAssinaturaPix, corpoProdutoMensal, decidirCobranca, pixAutomaticoLigado } from './cobranca'
+import { PLANS } from '../../src/lib/plans'
+import { corpoAssinaturaPix, corpoProdutoMensal, decidirCobranca, idDoProduto, pixAutomaticoLigado } from './cobranca'
 
-test('não cobra grupo incompleto nem com a flag desligada', () => {
-  assert.equal(decidirCobranca({ vagas: 23, pixAutomaticoLigado: true }).cobrar, false)
-  assert.equal(decidirCobranca({ vagas: 23, pixAutomaticoLigado: true }).motivo, 'grupo_incompleto')
-  const desligada = decidirCobranca({ vagas: 24, pixAutomaticoLigado: false })
+test('não cobra antes de o grupo começar nem com a flag desligada', () => {
+  const antes = decidirCobranca({ grupoIniciado: false, pixAutomaticoLigado: true })
+  assert.equal(antes.cobrar, false)
+  assert.equal(antes.motivo, 'grupo_nao_iniciado')
+  const desligada = decidirCobranca({ grupoIniciado: true, pixAutomaticoLigado: false })
   assert.equal(desligada.cobrar, false)
   assert.equal(desligada.aviso, PIX_NAO_LIBERADO)
-  assert.equal(decidirCobranca({ vagas: 24, pixAutomaticoLigado: true }).cobrar, true)
+  assert.equal(decidirCobranca({ grupoIniciado: true, pixAutomaticoLigado: true }).cobrar, true)
   assert.equal(pixAutomaticoLigado({} as NodeJS.ProcessEnv), false)
   assert.equal(pixAutomaticoLigado({ ABACATEPAY_PIX_AUTOMATICO_ENABLED: 'true' } as NodeJS.ProcessEnv), true)
   assert.equal(pixAutomaticoLigado({ ABACATEPAY_PIX_AUTOMATICO_ENABLED: 'false' } as NodeJS.ProcessEnv), false)
 })
 
+test('cada plano tem o seu produto, e preço novo nunca reaproveita o identificador antigo', () => {
+  assert.deepEqual(PLANS.map((plano) => idDoProduto(plano.slug, plano.mensalidade)), ['clube-uniquas-suprema-mensal-149', 'clube-uniquas-radiante-mensal-99'])
+  assert.notEqual(idDoProduto('radiante', 99), idDoProduto('radiante', 79))
+  assert.equal(PLANS.some((plano) => idDoProduto(plano.slug, plano.mensalidade) === `clube-beleza-${plano.slug}-mensal`), false)
+})
+
 test('assinatura PIX tem um produto mensal e não manda cupom nem trial', () => {
-  const produto = corpoProdutoMensal({ externalId: 'clube-beleza-essencial-mensal', nome: 'Beleza Essencial mensal', precoCentavos: 5000 })
+  const produto = corpoProdutoMensal({ externalId: idDoProduto('radiante', 99), nome: 'Beleza Radiante mensal', precoCentavos: 9900 })
   assert.equal(produto.cycle, 'MONTHLY')
   assert.equal('trialDays' in produto, false)
   const corpo = corpoAssinaturaPix({

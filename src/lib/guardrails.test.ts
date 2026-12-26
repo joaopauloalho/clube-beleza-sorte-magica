@@ -3,7 +3,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy'
+import { TEXTO_OPTIN_LISTA, TEXTO_OPTIN_WHATSAPP } from './copy'
+import { TEXTO_REGULAMENTO } from './regulamento'
 
 const raiz = join(fileURLToPath(new URL('.', import.meta.url)), '../..')
 
@@ -16,15 +17,16 @@ function arquivos(diretorio: string): string[] {
   })
 }
 
-test('texto de produto não usa a palavra proibida nem linguagem de procedimento', () => {
+test('texto de produto não usa as palavras proibidas nem linguagem de procedimento', () => {
   const alvos = [
+    ...arquivos(join(raiz, 'api')),
     ...arquivos(join(raiz, 'src/pages')),
     ...arquivos(join(raiz, 'src/components')),
     ...arquivos(join(raiz, 'src/lib')),
     join(raiz, 'index.html'),
   ]
   // Peeling, limpeza de pele e microagulhamento estão na tabela que o João enviou.
-  const proibidos = [/cons[oó]rcio/i, /lovable/i, /user_metadata/i, /antes e depois/i]
+  const proibidos = [/cons[oó]rcio/i, /\bganhe\b/i, /lovable/i, /user_metadata/i, /antes e depois/i]
   for (const arquivo of alvos) {
     const texto = readFileSync(arquivo, 'utf8')
     for (const regra of proibidos) {
@@ -42,8 +44,7 @@ test('migrations não reescrevem leads e derrubam as políticas de user_metadata
   }
   assert.match(migracoes, /leads_whatsapp_novos_uidx/)
   assert.match(migracoes, /where dedupe_whatsapp/)
-  assert.match(migracoes, new RegExp(TEXTO_REGULAMENTO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-  assert.match(migracoes, new RegExp(TEXTO_OPTIN_WHATSAPP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const texto of [TEXTO_REGULAMENTO, TEXTO_OPTIN_WHATSAPP, TEXTO_OPTIN_LISTA]) assert.ok(migracoes.includes(`$texto$${texto}$texto$`))
   assert.doesNotMatch(migracoes, /create policy[\s\S]{0,400}user_metadata/i)
 })
 

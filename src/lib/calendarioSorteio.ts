@@ -1,10 +1,8 @@
+import { calendarioPadrao } from './calendarioDoGrupo'
 import { GROUP_SIZE } from './plans'
 
-/**
- * Quantas pessoas são sorteadas em cada mês do ciclo de 12 meses.
- * Segue REGRA_SORTEIO em copy.ts: 2 por mês e 3 nos meses 4 e 8, todas sorteadas até o mês 11.
- */
-export const SORTEADAS_POR_MES = [2, 2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 0] as const
+/** Quantas pessoas são sorteadas em cada mês, com o grupo cheio. Grupo menor tem calendário próprio. */
+export const SORTEADAS_POR_MES: readonly number[] = calendarioPadrao(GROUP_SIZE)
 
 export const MESES_DO_CICLO = SORTEADAS_POR_MES.length
 
@@ -29,4 +27,9 @@ export function estadoDoMes(mes: number): EstadoDoMes {
   const concorrem = GROUP_SIZE - antes
   const chance = noMes === 0 || concorrem <= 0 ? 0 : noMes / concorrem
   return { mes, antes, noMes, concorrem, chance }
+}
+
+/** "4 ou 5": as quantidades que aparecem no calendário, fora os meses sem sorteio. */
+export function quantidadesPorMes(calendario: readonly number[]): string {
+  return [...new Set(calendario.filter((n) => n > 0))].sort((a, b) => a - b).join(' ou ')
 }

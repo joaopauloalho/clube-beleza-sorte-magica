@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { formatarReais } from './format'
+import { PLANS } from './plans'
 import {
-  aproximarMilhar,
   economia,
-  exemploAnoSuprema,
-  fraseBonusSuprema,
+  exemploDoCredito,
   fraseEconomia,
   GRUPOS_PROCEDIMENTOS,
   ofertaDoPlano,
+  precoNoPlano,
   procedimentoPorId,
   procedimentosEmDestaque,
 } from './procedimentos'
-import { bonusEmServicos, PLANS } from './plans'
+
+const todos = GRUPOS_PROCEDIMENTOS.flatMap((grupo) => grupo.itens)
 
 test('a tabela curta tem os 7 procedimentos na ordem pedida', () => {
   assert.deepEqual(procedimentosEmDestaque().map((item) => item.nome), [
@@ -24,20 +25,7 @@ test('a tabela curta tem os 7 procedimentos na ordem pedida', () => {
     'Bioestimulador',
     'Preenchimento',
   ])
-  assert.equal(procedimentosEmDestaque().some((item) => /revitaliza/i.test(item.nome)), false)
-})
-
-test('o restante só existe nos grupos completos', () => {
-  const curtos = new Set(procedimentosEmDestaque().map((item) => item.id))
-  const soNaCompleta = GRUPOS_PROCEDIMENTOS.flatMap((grupo) => grupo.itens).filter((item) => !curtos.has(item.id)).map((item) => item.nome)
-  assert.deepEqual(soNaCompleta, [
-    'Toxina 1 área',
-    'Toxina full face',
-    'Protocolo noiva',
-    'Microagulhamento com PDRN',
-    'Microagulhamento + Peeling',
-    'Skinbooster',
-  ])
+  assert.equal(todos.some((item) => /revitaliza/i.test(item.nome)), false)
 })
 
 test('os preços são os recebidos e a economia é tabela menos o plano', () => {
@@ -47,54 +35,30 @@ test('os preços são os recebidos e a economia é tabela menos o plano', () => 
   assert.equal(economia(toxina.tabela, toxina.suprema), 250)
   assert.equal(fraseEconomia(toxina.tabela, toxina.suprema), `você economiza ${formatarReais(250)}`)
   assert.equal(JSON.stringify(GRUPOS_PROCEDIMENTOS).includes('material'), false)
-  assert.equal(/revitaliza/i.test(JSON.stringify(GRUPOS_PROCEDIMENTOS)), false)
 })
 
-test('o ganho da assinatura não se mistura com o crédito do sorteio', () => {
-  const porSlug = Object.fromEntries(PLANS.map((plano) => [plano.slug, ofertaDoPlano({ ...plano, nomeCurto: plano.nome.replace(/^Beleza\s+/, ''), desconto: plano.precoMembro })]))
-  assert.equal(porSlug.essencial.ganhoNome, 'Limpeza de pele')
-  assert.equal(porSlug.essencial.ganhoTabela, 220)
-  assert.equal(porSlug.essencial.credito, 700)
-  assert.equal(porSlug.essencial.bonus, 100)
-  assert.equal(porSlug.essencial.soma, 920)
-  assert.equal(porSlug.essencial.soma - porSlug.essencial.pagaAno, 320)
-  assert.equal(porSlug.radiante.ganhoNome, 'Peeling')
-  assert.equal(porSlug.radiante.ganhoTabela, 249)
-  assert.equal(porSlug.radiante.credito, 1200)
-  assert.equal(porSlug.radiante.bonus, 300)
-  assert.equal(porSlug.radiante.soma, 1449)
-  assert.equal(porSlug.radiante.soma - porSlug.radiante.pagaAno, 549)
-  assert.equal(porSlug.suprema.ganhoTabela + porSlug.suprema.bonus, 849)
-  assert.equal(porSlug.suprema.soma - porSlug.suprema.pagaAno, 849)
-  assert.equal(porSlug.suprema.ganhoNome, 'Microagulhamento')
-  assert.equal(porSlug.suprema.soma, 2049)
-  assert.match(porSlug.suprema.aproximado ?? '', /^mais de R\$\s2\.000$/)
-  assert.match(aproximarMilhar(1960) ?? '', /^quase R\$\s2\.000$/)
-  assert.equal(aproximarMilhar(2000), null)
-  assert.equal(porSlug.essencial.aproximado, null)
-  assert.equal(porSlug.radiante.aproximado, null)
-  for (const oferta of Object.values(porSlug)) {
-    assert.equal(oferta.credito, oferta.soma - oferta.ganhoTabela)
+test('o preço de membro é a tabela com o desconto do plano, a menos do arredondamento', () => {
+  for (const plano of PLANS) {
+    for (const item of todos) {
+      const exato = item.tabela * (1 - plano.precoMembro)
+      assert.ok(Math.abs(precoNoPlano(item, plano.slug) - exato) < 1.01, `${plano.slug} ${item.id}`)
+    }
   }
 })
 
-test('o ano de exemplo da Suprema soma tabela, mensalidade e o complemento do crédito', () => {
-  const ano = exemploAnoSuprema()
-  assert.equal(ano.usoCredito, 999 + 878)
-  assert.equal(ano.completa, 177)
-  assert.equal(ano.recebeu, 349 + 249 + 1249 + 1097 + 220 + 1800)
-  assert.equal(ano.investiu, 1200 + 199 + 177 + 176 + 1440)
-  assert.equal(ano.economizou, ano.recebeu - ano.investiu)
+test('a entrada e o bônus de cada plano', () => {
+  const porSlug = Object.fromEntries(PLANS.map((plano) => [plano.slug, ofertaDoPlano(plano)]))
+  assert.deepEqual(porSlug.radiante, { slug: 'radiante', pagaAno: 1188, entradaNome: 'Peeling', entradaTabela: 249, credito: 1500, bonus: 312 })
+  assert.deepEqual(porSlug.suprema, { slug: 'suprema', pagaAno: 1788, entradaNome: 'Microagulhamento', entradaTabela: 349, credito: 2400, bonus: 612 })
 })
 
-test('o texto da Suprema só diz metade quando o bônus cobre metade da toxina', () => {
-  const suprema = PLANS.find((plano) => plano.slug === 'suprema')
-  assert.ok(suprema)
-  const bonus = bonusEmServicos(suprema.credito, suprema.total12)
-  const frase = fraseBonusSuprema(bonus)
-  assert.match(frase, /Botox feminino/)
-  assert.match(frase, /metade/)
-  assert.match(frase, /999/)
-  assert.match(frase, /1\.249/)
-  assert.equal(fraseBonusSuprema(100).includes('metade'), false)
+test('os exemplos do que o crédito cobre cabem no crédito do plano', () => {
+  assert.deepEqual(exemploDoCredito('suprema').itens.map((item) => [item.nome, item.preco]), [
+    ['Botox feminino', 999], ['Preenchimento', 878], ['Microagulhamento', 279], ['Peeling', 199],
+  ])
+  assert.equal(exemploDoCredito('suprema').total, 2355)
+  assert.equal(exemploDoCredito('suprema').totalNaTabela, 2944)
+  assert.equal(exemploDoCredito('radiante').total, 1461)
+  assert.equal(exemploDoCredito('radiante').totalNaTabela, 1718)
+  for (const plano of PLANS) assert.ok(exemploDoCredito(plano.slug).total <= plano.credito, plano.slug)
 })

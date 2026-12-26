@@ -1,9 +1,21 @@
 import { chanceDoMes } from './calendarioDoGrupo'
+import { sorteadaDaLinha, vagaReservada } from './lista-operador'
+import type { SituacaoDaMensalidade } from './mensalidades'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 export function nomeDoMes(indiceDe0a11: number): string {
   return MESES[((indiceDe0a11 % 12) + 12) % 12]
+}
+
+/** Nome do mês de uma data AAAA-MM-DD, sem passar por fuso. */
+export function mesDaData(data: string): string {
+  return nomeDoMes(Number(data.slice(5, 7)) - 1)
+}
+
+/** "fevereiro de 2027" */
+export function mesPorExtenso(data: string): string {
+  return `${mesDaData(data)} de ${data.slice(0, 4)}`
 }
 
 export function formatarPercentual(fracao: number): string {
@@ -14,13 +26,15 @@ export function formatarPercentual(fracao: number): string {
 
 export interface MembroResumo {
   status: string
-  em_dia: boolean
+  mensalidade: SituacaoDaMensalidade
   data_contemplacao: string | null
 }
 
 export interface ResumoDoGrupo {
-  total: number
+  /** Vagas ocupadas: todas menos as canceladas. */
+  ocupadas: number
   emDia: number
+  aguardandoPrimeira: number
   emAtraso: number
   canceladas: number
   sorteadas: number
@@ -29,15 +43,17 @@ export interface ResumoDoGrupo {
 
 /** Quem concorre: ativa, em dia e ainda não sorteada. Em atraso fica fora até regularizar. */
 export function resumirGrupo(membros: readonly MembroResumo[]): ResumoDoGrupo {
-  const sorteada = (m: MembroResumo) => m.status === 'sorteado' || Boolean(m.data_contemplacao)
-  const ativo = (m: MembroResumo) => m.status !== 'cancelado' && m.status !== 'aguardando_grupo'
+  const sorteada = (m: MembroResumo) => sorteadaDaLinha(m.status, m.data_contemplacao)
+  const participam = membros.filter((m) => m.status !== 'cancelado' && !vagaReservada(m.status))
+  const com = (situacao: SituacaoDaMensalidade) => participam.filter((m) => m.mensalidade === situacao)
   return {
-    total: membros.length,
-    emDia: membros.filter((m) => ativo(m) && m.em_dia).length,
-    emAtraso: membros.filter((m) => ativo(m) && !m.em_dia).length,
+    ocupadas: membros.filter((m) => m.status !== 'cancelado').length,
+    emDia: com('em_dia').length,
+    aguardandoPrimeira: com('aguardando_primeira').length,
+    emAtraso: com('em_atraso').length,
     canceladas: membros.filter((m) => m.status === 'cancelado').length,
     sorteadas: membros.filter(sorteada).length,
-    concorrem: membros.filter((m) => m.status === 'ativo' && m.em_dia && !sorteada(m)).length,
+    concorrem: com('em_dia').filter((m) => !sorteada(m)).length,
   }
 }
 
@@ -52,8 +68,21 @@ export function linkWhatsapp(whatsapp: string | null | undefined, texto: string)
   return `https://wa.me/55${digitos}?text=${encodeURIComponent(texto)}`
 }
 
+/** O número da integrante no grupo, como aparece no sorteio: 07. */
+export function numeroDaVaga(numero: number | null | undefined): string {
+  return numero == null ? '—' : String(numero).padStart(2, '0')
+}
+
 export function primeiroNome(nome: string | null | undefined): string {
   return (nome ?? '').trim().split(/\s+/)[0] ?? ''
+}
+
+/** Primeira mensagem para quem está na lista. Com vagas abertas, já leva o link da adesão. */
+export function mensagemDaLista(nome: string, linkDaAdesao: string | null): string {
+  const saudacao = `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas.`
+  return linkDaAdesao
+    ? `${saudacao} As vagas do grupo abriram, e este é o link para reservar a sua: ${linkDaAdesao} Qualquer dúvida, me chama por aqui.`
+    : `${saudacao} Vi que você entrou na lista de espera. Posso te contar como funciona?`
 }
 
 /** Mensagem do dia do sorteio para quem ainda não pagou. Tom de aviso, sem pressão. */
@@ -65,13 +94,22 @@ export function mensagemUltimaCobranca(nome: string, mensalidadeFormatada: strin
   )
 }
 
-/** Texto do Canal: só número de cota, nunca nome. */
-export function textoDoCanal(mesDoSorteio: string, cotas: readonly number[], sorteadas: number, concorreram: number): string {
-  const lista = [...cotas].sort((a, b) => a - b).map((c) => String(c).padStart(2, '0')).join(', ')
+/** Lembrete para os outros dias do mês, com a mensalidade a vencer ou já vencida. */
+export function mensagemDeLembrete(nome: string, mensalidadeFormatada: string, mes: string, vencimento: string): string {
+  return (
+    `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas. ` +
+    `Passando para lembrar da mensalidade de ${mes}, de ${mensalidadeFormatada}, com vencimento em ${vencimento}. ` +
+    `Se você já pagou, me manda o comprovante que eu confiro. Se ainda não, me avisa que eu te passo o Pix.`
+  )
+}
+
+/** Texto do Canal: só o número de cada sorteada, nunca nome. */
+export function textoDoCanal(mesDoSorteio: string, numeros: readonly number[], sorteadas: number, concorreram: number): string {
+  const lista = [...numeros].sort((a, b) => a - b).map(numeroDaVaga).join(', ')
   return (
     `Sorteio de ${mesDoSorteio}, Clube Uniquas.\n` +
-    `Cotas sorteadas: ${lista}.\n` +
-    `Chance do mês: ${sorteadas} entre ${concorreram} cotas em dia (${chanceDoProximoSorteio(sorteadas, concorreram)}).\n` +
+    `Números sorteados: ${lista}.\n` +
+    `Chance do mês: ${sorteadas} entre ${concorreram} em dia (${chanceDoProximoSorteio(sorteadas, concorreram)}).\n` +
     `O crédito só existe se você for sorteada.`
   )
 }

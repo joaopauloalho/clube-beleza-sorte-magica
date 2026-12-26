@@ -1,4 +1,7 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { hojeEmSaoPaulo } from '../../src/lib/datas.js'
+import { mesEmAberto, type PagamentoDoCiclo } from '../../src/lib/mensalidades.js'
 import { assinarCorpo, assinaturaConfere, compararSegredo } from '../_lib/signature.js'
 import { clienteServico } from '../_lib/supabase-admin.js'
 import { efeitoNoMembro, interpretarEvento } from '../_lib/webhook-eventos.js'
@@ -22,6 +25,16 @@ function segredoRecebido(req: VercelRequest): string {
   const query = req.query.webhookSecret
   const daQuery = Array.isArray(query) ? query[0] : query
   return doHeader || (typeof daQuery === 'string' ? daQuery : '')
+}
+
+/** A mensalidade mais antiga em aberto. O dia do pagamento não serve: ele pode cair antes do ciclo ou no mês seguinte. */
+async function mesQueOPagamentoQuita(admin: SupabaseClient, membro: { id: string; grupo_id: string }): Promise<string> {
+  const [inicio, pagamentos] = await Promise.all([
+    admin.from('calendario_sorteio').select('data_prevista').eq('grupo_id', membro.grupo_id).eq('mes', 1).maybeSingle(),
+    admin.from('pagamentos').select('status, competencia, created_at').eq('membro_id', membro.id),
+  ])
+  if (inicio.error || pagamentos.error) throw new Error('Não foi possível ler as mensalidades.')
+  return mesEmAberto(inicio.data?.data_prevista, (pagamentos.data ?? []) as PagamentoDoCiclo[]) ?? hojeEmSaoPaulo()
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -101,6 +114,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true })
     }
 
+    const competencia = await mesQueOPagamentoQuita(admin, membroAtual.data)
     await admin.from('membros').update({ status: efeito.status, em_dia: efeito.emDia }).eq('id', membroAtual.data.id)
     await admin.from('assinaturas').update({
       status: efeito.assinaturaStatus,
@@ -115,7 +129,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         membro_id: membroAtual.data.id,
         assinatura_id: assinatura.id,
         grupo_id: membroAtual.data.grupo_id,
-        competencia: new Date().toISOString().slice(0, 10),
+        competencia,
         parcela: 'competenciaSugerida' in acao ? acao.competenciaSugerida : null,
         valor_centavos: 'valorCentavos' in acao ? acao.valorCentavos : null,
         status: efeito.pagamentoStatus,
@@ -125,6 +139,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         dev_mode: true,
       })
     }
+
+    // "Em dia" é a conta das mensalidades do ciclo, não o último evento. Falha aqui não refaz o pagamento:
+    // a conferência antes de cada sorteio recalcula.
+    const emDia = await admin.rpc('atualizar_em_dia', { p_membro_id: membroAtual.data.id, p_data: hojeEmSaoPaulo() })
+    if (emDia.error) console.error('[webhook]', emDia.error.message)
 
     await admin.from('webhook_eventos').update({ resultado: efeito.assinaturaStatus }).eq('id', eventoId)
     return res.status(200).json({ ok: true })

@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from './copy.js'
-import { PLANS } from './plans.js'
+import { normalizarInstagram } from './lista-espera.js'
+import { PLANS, type PlanSlug } from './plans.js'
 
-export const SLUGS = PLANS.map((plan) => plan.slug) as ['essencial', 'radiante', 'suprema']
+export const SLUGS = PLANS.map((plan) => plan.slug) as [PlanSlug, ...PlanSlug[]]
 
 export function apenasDigitos(valor: string): string {
   return valor.replace(/\D/g, '')
@@ -53,17 +53,20 @@ export function cpfValido(valor: string): boolean {
 
 const whatsappSchema = z
   .string()
-  .refine(whatsappValido, 'Informe um WhatsApp com DDD. Exemplo: (11) 98888-7777')
+  .refine(whatsappValido, 'Informe um WhatsApp com DDD. Exemplo: (43) 98888-7777')
 
 const cpfSchema = z.string().refine(cpfValido, 'CPF inválido')
 
+/** A lista só guarda contato. O regulamento é aceito na adesão. */
 export const listaEsperaSchema = z.object({
-  nome: z.string().trim().min(3, 'Nome deve ter pelo menos 3 caracteres').max(120),
+  nome: z.string().trim().min(3, 'Escreva seu nome, com pelo menos 3 letras').max(120, 'Use até 120 letras no nome'),
   whatsapp: whatsappSchema,
-  aceitouRegulamento: z.literal(true, {
-    errorMap: () => ({ message: 'É preciso aceitar o regulamento para entrar na lista.' }),
+  instagram: z
+    .string()
+    .refine((valor) => normalizarInstagram(valor) !== undefined, 'Confira o @ do Instagram ou deixe em branco'),
+  autorizou: z.literal(true, {
+    errorMap: () => ({ message: 'Marque a autorização: é por WhatsApp que a clínica avisa a abertura das vagas' }),
   }),
-  optInWhatsapp: z.boolean(),
 })
 
 export type ListaEsperaInput = z.infer<typeof listaEsperaSchema>
@@ -83,12 +86,12 @@ export const adesaoSchema = z.object({
 
 export type AdesaoInput = z.infer<typeof adesaoSchema>
 
-export function textosDeConsentimento(optInWhatsapp: boolean): { tipo: 'regulamento' | 'whatsapp_opt_in'; aceito: boolean; texto: string }[] {
-  const itens: { tipo: 'regulamento' | 'whatsapp_opt_in'; aceito: boolean; texto: string }[] = [
-    { tipo: 'regulamento', aceito: true, texto: TEXTO_REGULAMENTO },
-  ]
-  if (optInWhatsapp) {
-    itens.push({ tipo: 'whatsapp_opt_in', aceito: true, texto: TEXTO_OPTIN_WHATSAPP })
+/** A primeira mensagem de cada campo, para mostrar ao lado dele. */
+export function errosPorCampo(erro: z.ZodError): Record<string, string> {
+  const erros: Record<string, string> = {}
+  for (const { path, message } of erro.issues) {
+    const campo = String(path[0])
+    if (!erros[campo]) erros[campo] = message
   }
-  return itens
+  return erros
 }

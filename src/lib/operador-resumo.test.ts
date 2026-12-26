@@ -4,7 +4,9 @@ import {
   chanceDoProximoSorteio,
   formatarPercentual,
   linkWhatsapp,
+  mensagemDaLista,
   mensagemUltimaCobranca,
+  mesPorExtenso,
   nomeDoMes,
   resumirGrupo,
   textoDoCanal,
@@ -12,13 +14,15 @@ import {
 
 test('resumo do grupo separa em dia, atraso, canceladas e sorteadas', () => {
   const r = resumirGrupo([
-    { status: 'ativo', em_dia: true, data_contemplacao: null },
-    { status: 'ativo', em_dia: true, data_contemplacao: null },
-    { status: 'inadimplente', em_dia: false, data_contemplacao: null },
-    { status: 'cancelado', em_dia: false, data_contemplacao: null },
-    { status: 'sorteado', em_dia: true, data_contemplacao: '2027-02-10' },
+    { status: 'ativo', mensalidade: 'em_dia', data_contemplacao: null },
+    { status: 'ativo', mensalidade: 'em_dia', data_contemplacao: null },
+    { status: 'inadimplente', mensalidade: 'em_atraso', data_contemplacao: null },
+    { status: 'cancelado', mensalidade: 'em_atraso', data_contemplacao: null },
+    { status: 'sorteado', mensalidade: 'em_dia', data_contemplacao: '2027-02-10' },
+    { status: 'ativo', mensalidade: 'aguardando_primeira', data_contemplacao: null },
+    { status: 'aguardando_grupo', mensalidade: 'aguardando_primeira', data_contemplacao: null },
   ])
-  assert.deepEqual(r, { total: 5, emDia: 3, emAtraso: 1, canceladas: 1, sorteadas: 1, concorrem: 2 })
+  assert.deepEqual(r, { ocupadas: 6, emDia: 3, aguardandoPrimeira: 1, emAtraso: 1, canceladas: 1, sorteadas: 1, concorrem: 2 })
 })
 
 test('percentual em português com uma casa quando precisa', () => {
@@ -43,10 +47,10 @@ test('mensagem de última cobrança usa só o primeiro nome e não promete nada'
   assert.doesNotMatch(m, /ganhe|última chance|imperdível/i)
 })
 
-test('texto do Canal traz só cotas, chance real e a frase obrigatória', () => {
+test('texto do Canal traz só números, chance real e a frase obrigatória', () => {
   const t = textoDoCanal('abril', [22, 3, 14, 37], 4, 37)
-  assert.match(t, /Cotas sorteadas: 03, 14, 22, 37\./)
-  assert.match(t, /4 entre 37 cotas em dia \(10,8%\)/)
+  assert.match(t, /Números sorteados: 03, 14, 22, 37\./)
+  assert.match(t, /4 entre 37 em dia \(10,8%\)/)
   assert.match(t, /O crédito só existe se você for sorteada\./)
 })
 
@@ -54,4 +58,17 @@ test('nome do mês', () => {
   assert.equal(nomeDoMes(0), 'janeiro')
   assert.equal(nomeDoMes(3), 'abril')
   assert.equal(nomeDoMes(13), 'fevereiro')
+})
+
+test('mensagem da lista só leva o link da adesão quando há vagas abertas', () => {
+  assert.equal(
+    mensagemDaLista('Ana Lima', null),
+    'Oi, Ana! Aqui é a Giulia, do Clube Uniquas. Vi que você entrou na lista de espera. Posso te contar como funciona?',
+  )
+  assert.match(mensagemDaLista('Ana Lima', 'https://site.test/adesao'), /vagas do grupo abriram.*https:\/\/site\.test\/adesao Qualquer/)
+})
+
+test('mês por extenso não depende do fuso', () => {
+  assert.equal(mesPorExtenso('2027-02-10'), 'fevereiro de 2027')
+  assert.equal(mesPorExtenso('2028-01-01'), 'janeiro de 2028')
 })
