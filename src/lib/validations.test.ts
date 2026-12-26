@@ -64,4 +64,10 @@ test('quem erra o formulário lê o texto do site, e não o da biblioteca', () =
     whatsapp,
     aceitouRegulamento: 'É preciso aceitar o regulamento.',
   })
+  const comprida = adesaoSchema.safeParse({ plano: 'suprema', nome: 'a'.repeat(121), email: `${'a'.repeat(149)}@example.com`, senha: 'a'.repeat(73), cpf: '529.982.247-25', whatsapp: '43988887777', aceitouRegulamento: true, optInWhatsapp: false })
+  assert.deepEqual(errosPorCampo(comprida.error!), {
+    nome: 'Use até 120 letras no nome',
+    email: 'Use até 160 caracteres no e-mail',
+    senha: 'Use até 72 caracteres na senha',
+  })
 })

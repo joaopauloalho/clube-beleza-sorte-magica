@@ -71,9 +71,9 @@ export type ListaEsperaInput = z.infer<typeof listaEsperaSchema>
 
 export const adesaoSchema = z.object({
   plano: z.enum(SLUGS, { error: 'Selecione um plano' }),
-  nome: z.string().trim().min(3, 'Nome deve ter pelo menos 3 caracteres').max(120),
-  email: z.string().trim().email('E-mail inválido').max(160),
-  senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(72),
+  nome: z.string().trim().min(3, 'Nome deve ter pelo menos 3 caracteres').max(120, 'Use até 120 letras no nome'),
+  email: z.string().trim().email('E-mail inválido').max(160, 'Use até 160 caracteres no e-mail'),
+  senha: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(72, 'Use até 72 caracteres na senha'),
   cpf: cpfSchema,
   whatsapp: whatsappSchema,
   aceitouRegulamento: z.literal(true, { error: 'É preciso aceitar o regulamento.' }),
