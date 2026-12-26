@@ -7,7 +7,6 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import ListaEspera from "./pages/ListaEspera";
-import Adesao from "./pages/Adesao";
 import Entrar from "./pages/Entrar";
 import Area from "./pages/Area";
 import Operador from "./pages/Operador";
@@ -25,9 +24,10 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/lista-espera" element={<ListaEspera />} />
-            <Route path="/adesao" element={<Adesao />} />
+            {/* Adesão fechada até o lançamento do grupo novo. A página segue em pages/Adesao.tsx. */}
+            <Route path="/adesao" element={<Navigate to="/lista-espera" replace />} />
             <Route path="/entrar" element={<Entrar />} />
-            <Route path="/cadastro" element={<Navigate to="/adesao" replace />} />
+            <Route path="/cadastro" element={<Navigate to="/lista-espera" replace />} />
             <Route path="/dashboard" element={<Navigate to="/area" replace />} />
             <Route path="/admin" element={<Navigate to="/operador" replace />} />
             <Route path="/area" element={<ProtectedRoute><Area /></ProtectedRoute>} />

@@ -40,7 +40,6 @@ export const TEXTO_OPTIN_WHATSAPP =
 
 export const CTA_LISTA = 'Quero entrar na lista'
 export const CTA_PLANOS = 'Ver os planos'
-export const CTA_PLANO = 'Quero este plano'
 
 export const LINHA_SORTEIO =
   'É por sorteio, conforme o regulamento. O crédito só existe se você for sorteada.'

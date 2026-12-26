@@ -151,7 +151,7 @@ export default function Area() {
           <Card>
             <CardHeader><CardTitle>Nenhuma cota ainda</CardTitle></CardHeader>
             <CardContent>
-              <Button asChild><Link to="/adesao">Reservar uma cota</Link></Button>
+              <Button asChild><Link to="/lista-espera">Entrar na lista</Link></Button>
             </CardContent>
           </Card>
         ) : (

@@ -44,7 +44,7 @@ export default function Entrar() {
               {erro && <p className="text-sm text-destructive" role="alert" aria-live="polite">{erro}</p>}
               <Button type="submit" className="h-12 w-full" disabled={enviando}>Entrar</Button>
             </form>
-            <p className="mt-4 text-[14px] text-[#6B5560]">Ainda sem cota? <Link className="text-[#6E1736] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1736]" to="/adesao">Fazer a adesão ›</Link></p>
+            <p className="mt-4 text-[14px] text-[#6B5560]">Ainda sem cota? <Link className="text-[#6E1736] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1736]" to="/lista-espera">Entrar na lista ›</Link></p>
           </CardContent>
         </Card>
       </main>
