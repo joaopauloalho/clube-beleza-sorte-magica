@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { procedimentoPorId } from '../../src/lib/procedimentos'
+import { procedimentoPorId } from '../../src/lib/procedimentos.js'
 import {
   mensagemDoBanco,
   validarEstornoDeUso,
   validarLiberarCredito,
   validarUsoCredito,
-} from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+} from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 /** Liberar crédito da sorteada, registrar uso e estornar. Só operador, tudo na auditoria. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {

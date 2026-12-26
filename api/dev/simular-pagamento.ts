@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { criarClienteAbacate, ForaDoModoTesteError } from '../_lib/abacatepay'
-import { exigirOperador } from '../_lib/supabase-admin'
+import { criarClienteAbacate, ForaDoModoTesteError } from '../_lib/abacatepay.js'
+import { exigirOperador } from '../_lib/supabase-admin.js'
 
 /**
  * Simula o pagamento de um QR de checkout transparente em devMode.

@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { calendarioPadrao, editarMes, refazerRestante } from '../../src/lib/calendarioDoGrupo'
-import { lerEstadoDoCalendario } from '../_lib/calendario-servidor'
-import { mensagemDoBanco, validarAcaoDoCalendario } from '../_lib/operador-validacao'
-import { clienteServico, exigirOperador } from '../_lib/supabase-admin'
+import { calendarioPadrao, editarMes, refazerRestante } from '../../src/lib/calendarioDoGrupo.js'
+import { lerEstadoDoCalendario } from '../_lib/calendario-servidor.js'
+import { mensagemDoBanco, validarAcaoDoCalendario } from '../_lib/operador-validacao.js'
+import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).end()

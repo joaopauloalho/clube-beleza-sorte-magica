@@ -1,5 +1,5 @@
-import { GRUPOS_PROCEDIMENTOS } from '../../src/lib/procedimentos'
-import type { FiltroDaTela } from '../../src/lib/lista-operador'
+import { GRUPOS_PROCEDIMENTOS } from '../../src/lib/procedimentos.js'
+import type { FiltroDaTela } from '../../src/lib/lista-operador.js'
 
 export const FORMAS_DE_PAGAMENTO = ['dinheiro', 'pix_direto', 'cartao_presencial', 'outro'] as const
 export type FormaDePagamento = (typeof FORMAS_DE_PAGAMENTO)[number]
