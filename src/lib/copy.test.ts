@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { SORTEADAS_POR_MES, quantidadesPorMes } from './calendarioSorteio'
+import { SORTEADAS_POR_MES } from './calendarioSorteio'
 import { TAMANHO_MINIMO_DO_GRUPO, ULTIMO_MES_COM_SORTEIO } from './calendarioDoGrupo'
 import {
   imaginePrimeiraMensalidade, LINHA_CHANCE, LINHA_DE_APOIO, LINHA_SORTEIO, PASSOS, REGRA_SORTEIO, REGRAS_DO_CREDITO,
@@ -56,10 +56,11 @@ test('o prazo do sorteio é o mesmo no aceite, na regra pública e no calendári
 })
 
 test('os números escritos nos textos são os das regras', () => {
+  const porMes = [...new Set(SORTEADAS_POR_MES.filter((n) => n > 0))].sort().join(' ou ')
   assert.ok(REGRA_SORTEIO.includes(`Até ${GROUP_SIZE} pessoas`))
-  assert.ok(REGRA_SORTEIO.includes(`${quantidadesPorMes(SORTEADAS_POR_MES)} sorteadas por mês`))
+  assert.ok(REGRA_SORTEIO.includes(`${porMes} sorteadas por mês`))
   assert.ok(TEXTO_REGULAMENTO.includes(`no máximo ${GROUP_SIZE} integrantes`))
-  assert.ok(TEXTO_REGULAMENTO.includes(`Com ${GROUP_SIZE} integrantes, são ${quantidadesPorMes(SORTEADAS_POR_MES)} por mês`))
+  assert.ok(TEXTO_REGULAMENTO.includes(`Com ${GROUP_SIZE} integrantes, são ${porMes} por mês`))
   assert.ok(TEXTO_REGULAMENTO.includes(`a partir de ${TAMANHO_MINIMO_DO_GRUPO} integrantes`))
   assert.ok(PASSOS[1].descricao.includes(`até ${GROUP_SIZE} vagas`))
   assert.ok(PASSOS[1].descricao.includes(`A partir de ${TAMANHO_MINIMO_DO_GRUPO} pessoas`))

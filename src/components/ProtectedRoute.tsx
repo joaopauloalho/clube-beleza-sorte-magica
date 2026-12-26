@@ -8,11 +8,12 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requireOperator = false }: ProtectedRouteProps) {
-  const { session, isOperator, loading } = useAuth()
+  const { session, papel, isOperator, loading } = useAuth()
   const { pathname, search } = useLocation()
 
   if (loading) return <Carregando />
   if (!session) return <Navigate to="/entrar" state={{ volta: pathname + search }} replace />
+  if (requireOperator && papel === undefined) return <Carregando />
   if (requireOperator && !isOperator) return <Navigate to="/area" replace />
 
   return <>{children}</>

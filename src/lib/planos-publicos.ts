@@ -32,10 +32,6 @@ export function planosCanonicos(): PlanoPublico[] {
   return PLANS.map(dePlano)
 }
 
-export function maiorCredito(planos: readonly PlanoPublico[]): number {
-  return Math.max(...planos.map((plano) => plano.credito))
-}
-
 export interface LinhaPlano {
   nome: string
   slug: string | null

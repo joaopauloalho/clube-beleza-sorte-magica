@@ -139,7 +139,7 @@ export function ListaDeEspera({ op }: { op: Operador }) {
             {linhas.slice(0, visiveis).map((contato) => {
               const ocupada = salvando === contato.leadId
               const comFicha = aberta?.leadId === contato.leadId
-              const link = contato.saiuDaLista ? null : linkWhatsapp(contato.whatsapp, mensagemDaLista(contato.nome, contato.temVaga ? null : linkDaAdesao))
+              const link = contato.saiuDaLista ? null : linkWhatsapp(contato.whatsapp, mensagemDaLista(contato, linkDaAdesao))
               return (
                 <li key={contato.leadId} className="space-y-3 py-5 first:pt-0" aria-busy={ocupada}>
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">

@@ -80,7 +80,7 @@ export function GrupoVivo({ className = '' }: { className?: string }) {
         </div>
         <label htmlFor={idMes} className="mt-2 flex items-baseline justify-between gap-3 text-[15px] font-medium text-[#F7F2EF]">
           <span>Arraste para ver cada mês do grupo</span>
-          <span className="shrink-0 tabular-nums text-[#C9B8C0]">{mes} de {MESES_DO_CICLO}</span>
+          <span aria-hidden="true" className="shrink-0 tabular-nums text-[#C9B8C0]">{mes} de {MESES_DO_CICLO}</span>
         </label>
         <input
           id={idMes}

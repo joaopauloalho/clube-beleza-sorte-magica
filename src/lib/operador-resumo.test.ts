@@ -61,11 +61,19 @@ test('nome do mês', () => {
 })
 
 test('mensagem da lista só leva o link da adesão quando há vagas abertas', () => {
+  const nova = { nome: 'Ana Lima', etapa: 'na_lista', temVaga: false } as const
   assert.equal(
-    mensagemDaLista('Ana Lima', null),
+    mensagemDaLista(nova, null),
     'Oi, Ana! Aqui é a Giulia, do Clube Uniquas. Vi que você entrou na lista de espera. Posso te contar como funciona?',
   )
-  assert.match(mensagemDaLista('Ana Lima', 'https://site.test/adesao'), /vagas do grupo abriram.*https:\/\/site\.test\/adesao Qualquer/)
+  assert.match(mensagemDaLista(nova, 'https://site.test/adesao'), /vagas do grupo abriram.*https:\/\/site\.test\/adesao Qualquer/)
+})
+
+test('quem já conversou ou já tem vaga não recebe a apresentação de novo', () => {
+  const oi = 'Oi, Ana! Aqui é a Giulia, do Clube Uniquas.'
+  assert.equal(mensagemDaLista({ nome: 'Ana Lima', etapa: 'conversando', temVaga: false }, null), oi)
+  assert.equal(mensagemDaLista({ nome: 'Ana Lima', etapa: 'assinou', temVaga: true }, null), oi)
+  assert.equal(mensagemDaLista({ nome: 'Ana Lima', etapa: 'assinou', temVaga: true }, 'https://site.test/adesao'), oi)
 })
 
 test('mês por extenso não depende do fuso', () => {

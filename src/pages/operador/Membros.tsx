@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatarData } from '@/lib/format'
 import { filtrarIntegrantes, rotuloSituacao, sorteadaDaLinha, vagaReservada, type FiltroDaTela } from '@/lib/lista-operador'
 import type { SituacaoDaMensalidade } from '@/lib/mensalidades'
-import { linkWhatsapp, numeroDaVaga, primeiroNome } from '@/lib/operador-resumo'
+import { linkWhatsapp, numeroDaVaga, saudacao } from '@/lib/operador-resumo'
 import { Creditos } from './Creditos'
 import { um, type Membro, type Operador } from './useOperador'
 
@@ -80,7 +80,7 @@ export function Membros({ op, grupoId }: { op: Operador; grupoId: string }) {
               const sorteada = sorteadaDaLinha(m.status, m.data_contemplacao)
               const lead = um(m.leads)
               const nome = lead?.nome ?? '—'
-              const link = linkWhatsapp(lead?.whatsapp, `Oi, ${primeiroNome(lead?.nome)}! Aqui é a Giulia, do Clube Uniquas.`)
+              const link = linkWhatsapp(lead?.whatsapp, saudacao(lead?.nome))
               return (
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div className="min-w-0">

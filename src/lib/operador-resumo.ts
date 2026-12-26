@@ -1,4 +1,5 @@
 import { chanceDoMes } from './calendarioDoGrupo'
+import type { Contato } from './contatos'
 import { sorteadaDaLinha, vagaReservada } from './lista-operador'
 import type { SituacaoDaMensalidade } from './mensalidades'
 
@@ -77,18 +78,27 @@ export function primeiroNome(nome: string | null | undefined): string {
   return (nome ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
-/** Primeira mensagem para quem está na lista. Com vagas abertas, já leva o link da adesão. */
-export function mensagemDaLista(nome: string, linkDaAdesao: string | null): string {
-  const saudacao = `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas.`
-  return linkDaAdesao
-    ? `${saudacao} As vagas do grupo abriram, e este é o link para reservar a sua: ${linkDaAdesao} Qualquer dúvida, me chama por aqui.`
-    : `${saudacao} Vi que você entrou na lista de espera. Posso te contar como funciona?`
+/** Abertura de toda mensagem de WhatsApp que sai do painel. */
+export function saudacao(nome: string | null | undefined): string {
+  return `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas.`
+}
+
+/** Com vagas abertas, a mensagem leva o link da adesão. A apresentação é só para quem ainda não conversou. */
+export function mensagemDaLista(
+  { nome, etapa, temVaga }: Pick<Contato, 'nome' | 'etapa' | 'temVaga'>,
+  linkDaAdesao: string | null,
+): string {
+  if (temVaga) return saudacao(nome)
+  if (linkDaAdesao) {
+    return `${saudacao(nome)} As vagas do grupo abriram, e este é o link para reservar a sua: ${linkDaAdesao} Qualquer dúvida, me chama por aqui.`
+  }
+  return etapa === 'na_lista' ? `${saudacao(nome)} Vi que você entrou na lista de espera. Posso te contar como funciona?` : saudacao(nome)
 }
 
 /** Mensagem do dia do sorteio para quem ainda não pagou. Tom de aviso, sem pressão. */
 export function mensagemUltimaCobranca(nome: string, mensalidadeFormatada: string, mesDoSorteio: string): string {
   return (
-    `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas. ` +
+    `${saudacao(nome)} ` +
     `Hoje à noite é o sorteio de ${mesDoSorteio} e a mensalidade de ${mensalidadeFormatada} ainda não apareceu por aqui. ` +
     `Se você já pagou, me manda o comprovante que eu confiro. Se ainda não, me avisa que eu te passo o Pix e você entra no sorteio de hoje.`
   )
@@ -97,7 +107,7 @@ export function mensagemUltimaCobranca(nome: string, mensalidadeFormatada: strin
 /** Lembrete para os outros dias do mês, com a mensalidade a vencer ou já vencida. */
 export function mensagemDeLembrete(nome: string, mensalidadeFormatada: string, mes: string, vencimento: string): string {
   return (
-    `Oi, ${primeiroNome(nome)}! Aqui é a Giulia, do Clube Uniquas. ` +
+    `${saudacao(nome)} ` +
     `Passando para lembrar da mensalidade de ${mes}, de ${mensalidadeFormatada}, com vencimento em ${vencimento}. ` +
     `Se você já pagou, me manda o comprovante que eu confiro. Se ainda não, me avisa que eu te passo o Pix.`
   )

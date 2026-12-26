@@ -28,8 +28,3 @@ export function estadoDoMes(mes: number): EstadoDoMes {
   const chance = noMes === 0 || concorrem <= 0 ? 0 : noMes / concorrem
   return { mes, antes, noMes, concorrem, chance }
 }
-
-/** "4 ou 5": as quantidades que aparecem no calendário, fora os meses sem sorteio. */
-export function quantidadesPorMes(calendario: readonly number[]): string {
-  return [...new Set(calendario.filter((n) => n > 0))].sort((a, b) => a - b).join(' ou ')
-}

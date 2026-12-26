@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { datasDoCiclo, DIA_PAGAMENTO, DIA_SORTEIO, fraseDoCiclo, primeirosSorteiosPossiveis } from './ciclo'
-import { maiorCredito, planosCanonicos } from './planos-publicos'
 import { LISTA_SERVICOS_PLACEHOLDER, SERVICOS_DO_CLUBE } from './servicos'
 
 test('o ciclo público usa um único par de dias e não garante o prêmio', () => {
@@ -16,8 +15,7 @@ test('o ciclo público usa um único par de dias e não garante o prêmio', () =
   assert.equal(/vai ganhar|R\$/.test(fraseDoCiclo()), false)
 })
 
-test('o teto do crédito é o maior plano, e a lista de serviços está vazia', () => {
-  assert.equal(maiorCredito(planosCanonicos()), 2400)
+test('a página inicial não escreve preço nem crédito, e a lista de serviços está vazia', () => {
   assert.equal(SERVICOS_DO_CLUBE.length, 0)
   assert.equal(LISTA_SERVICOS_PLACEHOLDER, '[A DEFINIR: lista de serviços]')
   const raiz = join(fileURLToPath(new URL('.', import.meta.url)), '../..')

@@ -139,16 +139,16 @@ export function Pagamentos({ op, grupoId }: { op: Operador; grupoId: string }) {
           <ul className="divide-y divide-[#E4D9D3]">
             {manuaisDoMes.length === 0 && <li className="py-3 text-[15px] text-[#6B5560]">Nenhum em {nomeDoMesEscolhido}.</li>}
             {manuaisDoMes.map((p) => {
-              const m = op.membros.find((x) => x.id === p.membro_id)
+              const nome = um(op.membros.find((membro) => membro.id === p.membro_id)?.leads)?.nome ?? '—'
               return (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div>
-                    <p className="font-medium">{um(m?.leads)?.nome ?? '—'}</p>
+                    <p className="font-medium">{nome}</p>
                     <p className="text-sm text-[#6B5560]">{FORMAS.find((f) => f.id === p.forma_manual)?.rotulo ?? p.forma_manual} · {formatarData(p.created_at)}{p.observacao ? ` · ${p.observacao}` : ''}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary">{p.valor_centavos != null ? formatarReais(p.valor_centavos / 100) : '—'}</Badge>
-                    <Button size="sm" variant="outline" onClick={() => { setMotivo(''); setFalha(null); setEstornando(p.id) }}>Estornar</Button>
+                    <Button size="sm" variant="outline" aria-label={`Estornar o pagamento de ${nome}`} onClick={() => { setMotivo(''); setFalha(null); setEstornando(p.id) }}>Estornar</Button>
                   </div>
                 </li>
               )
