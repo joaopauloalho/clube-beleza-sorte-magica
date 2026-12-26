@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { A_DEFINIR, LINHA_CHANCE, TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from '@/lib/copy'
+import { LINHA_CHANCE, PIX_NAO_LIBERADO, TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from '@/lib/copy'
 import { planosCanonicos, type PlanoPublico } from '@/lib/planos-publicos'
 import { usePlanosPublicos } from '@/lib/use-planos-publicos'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
@@ -35,7 +35,7 @@ interface Cobranca {
 }
 
 const ERROS: Record<string, string> = {
-  email_existente: `Este e-mail já está na base. Nenhum cadastro antigo foi alterado. ${A_DEFINIR.vinculoLead}`,
+  email_existente: 'Este e-mail já está na base. Nenhum cadastro antigo foi alterado.',
   whatsapp_existente: 'Este WhatsApp já está na base. Nenhum cadastro antigo foi alterado.',
   cpf_existente: 'Este CPF já está na base. Nenhum cadastro antigo foi alterado.',
   plano_inexistente: 'O plano ainda não está disponível no banco. Rode as migrations antes da adesão.',
@@ -130,7 +130,7 @@ export default function Adesao() {
       setCobranca({
         cobranca: false,
         motivo: 'pix_nao_liberado',
-        aviso: json?.erro ?? `${A_DEFINIR.pixLiberacao} A cota foi reservada, mas a cobrança não foi criada.`,
+        aviso: json?.erro ?? `${PIX_NAO_LIBERADO} A cota foi reservada, mas a cobrança não foi criada.`,
       })
     } else {
       setCobranca(json)
@@ -207,7 +207,7 @@ export default function Adesao() {
             </CardHeader>
             <CardContent className="space-y-4">
               <LinhaDeCredito mensalidade={plano.mensalidade} credito={plano.credito} />
-              <p className="text-sm text-muted-foreground">{LINHA_CHANCE} {A_DEFINIR.creditoEtapas}</p>
+              <p className="text-sm text-muted-foreground">{LINHA_CHANCE}</p>
               {cobranca?.cobranca && cobranca.checkoutUrl ? (
                 <div className="space-y-3">
                   <p className="text-sm">O grupo fechou. Autorize o Pix Automático no checkout de teste. A assinatura só existe depois do pagamento.</p>
@@ -224,7 +224,7 @@ export default function Adesao() {
                 </div>
               ) : (
                 <div className="rounded-lg bg-secondary p-4 text-sm space-y-2">
-                  <p>{cobranca?.aviso ?? A_DEFINIR.pixLiberacao}</p>
+                  <p>{cobranca?.aviso ?? PIX_NAO_LIBERADO}</p>
                   <p>Nenhuma cobrança foi criada neste passo.</p>
                 </div>
               )}

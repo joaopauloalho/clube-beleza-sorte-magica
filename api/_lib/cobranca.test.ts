@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { A_DEFINIR } from '../../src/lib/copy'
+import { PIX_NAO_LIBERADO } from '../../src/lib/copy'
 import { exigirDevMode, ForaDoModoTesteError, lerDevMode } from './abacatepay'
 import { corpoAssinaturaPix, corpoProdutoMensal, decidirCobranca, pixAutomaticoLigado } from './cobranca'
 
@@ -9,7 +9,7 @@ test('não cobra grupo incompleto nem com a flag desligada', () => {
   assert.equal(decidirCobranca({ vagas: 23, pixAutomaticoLigado: true }).motivo, 'grupo_incompleto')
   const desligada = decidirCobranca({ vagas: 24, pixAutomaticoLigado: false })
   assert.equal(desligada.cobrar, false)
-  assert.equal(desligada.aviso, A_DEFINIR.pixLiberacao)
+  assert.equal(desligada.aviso, PIX_NAO_LIBERADO)
   assert.equal(decidirCobranca({ vagas: 24, pixAutomaticoLigado: true }).cobrar, true)
   assert.equal(pixAutomaticoLigado({} as NodeJS.ProcessEnv), false)
   assert.equal(pixAutomaticoLigado({ ABACATEPAY_PIX_AUTOMATICO_ENABLED: 'true' } as NodeJS.ProcessEnv), true)

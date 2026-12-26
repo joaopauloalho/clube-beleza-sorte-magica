@@ -10,21 +10,16 @@ import { PlanosGrid } from '@/components/PlanosGrid'
 import { TabelaProcedimentos } from '@/components/TabelaProcedimentos'
 import { SiteHeader } from '@/components/SiteHeader'
 import { DIA_PAGAMENTO, DIA_SORTEIO, fraseDoCiclo } from '@/lib/ciclo'
-import { A_DEFINIR, CTA_PLANOS, imaginePrimeiraMensalidade, LINHA_DE_APOIO, LINHA_SORTEIO, PROMESSA_CURTA, REGRA_SORTEIO, NOME_DO_CLUBE, TAGLINE } from '@/lib/copy'
+import { CTA_PLANOS, imaginePrimeiraMensalidade, LINHA_DE_APOIO, LINHA_SORTEIO, PROMESSA_CURTA, REGRA_SORTEIO, NOME_DO_CLUBE, TAGLINE } from '@/lib/copy'
 import { formatarReais } from '@/lib/format'
 import { maiorCredito } from '@/lib/planos-publicos'
 import { usePlanosPublicos } from '@/lib/use-planos-publicos'
 
+// Pergunta sem resposta decidida não entra aqui. As pendências ficam em src/lib/copy.ts.
 const faq = [
   { pergunta: 'Quando a mensalidade começa?', resposta: PROMESSA_CURTA },
-  { pergunta: 'Como funciona o sorteio?', resposta: `${REGRA_SORTEIO} ${A_DEFINIR.atraso} ${LINHA_SORTEIO}` },
-  { pergunta: 'O crédito soma com o desconto de membro?', resposta: A_DEFINIR.creditoSomaDesconto },
-  { pergunta: 'O crédito sai de uma vez?', resposta: `${A_DEFINIR.creditoEtapas} ${A_DEFINIR.validadeCredito}` },
+  { pergunta: 'Como funciona o sorteio?', resposta: `${REGRA_SORTEIO}. ${LINHA_SORTEIO}` },
   { pergunta: 'Dá para dividir o crédito?', resposta: 'No Essencial e no Radiante, o crédito é de uso individual. No Suprema, dá para dividir com outra pessoa.' },
-  { pergunta: 'Quais serviços entram?', resposta: A_DEFINIR.listaServicos },
-  { pergunta: 'Posso cancelar?', resposta: A_DEFINIR.cancelamento },
-  { pergunta: 'Onde está o regulamento?', resposta: A_DEFINIR.regulamento },
-  { pergunta: 'Pix Automático e o CNPJ', resposta: A_DEFINIR.gatewayCnpj },
 ]
 
 const linkPlano = 'inline-flex min-h-11 items-center rounded-sm text-[17px] text-[#6E1736] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1736]'
@@ -77,7 +72,6 @@ export default function Index() {
                 </div>
                 <p className="mt-5 font-sans text-[20px] font-medium tabular-nums">até {formatarReais(teto)} em crédito</p>
                 <p className="mt-2 text-[14px] leading-snug text-[#6B5560]">{LINHA_SORTEIO}</p>
-                <p className="mt-3 text-[13px] leading-snug text-[#6B5560]">{A_DEFINIR.atraso}</p>
               </div>
             </article>
           </div>

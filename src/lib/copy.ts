@@ -1,8 +1,8 @@
 import { formatarReais } from './format'
 
 /**
- * Textos exatos gravados em consentimentos e pendências que o João ainda não decidiu.
- * O colchete faz parte do texto aceito enquanto o regulamento não existe.
+ * Pendências que o João ainda não decidiu. Só o painel do operador pode mostrar estes textos.
+ * Nas telas públicas e na área da integrante, o assunto fica de fora até a decisão.
  */
 export const A_DEFINIR = {
   regulamento: '[A DEFINIR: regulamento]',
@@ -26,18 +26,17 @@ export const WORDMARK = 'UNIQUAS'
 export const TAGLINE = 'Únicas, mas juntas.'
 export const LINHA_DE_APOIO = 'Mais que um clube. Um movimento de mulheres que escolhem cuidar de si.'
 
+export const PIX_NAO_LIBERADO = 'O Pix Automático ainda não está liberado.'
+
 export const REGRA_SORTEIO =
   '24 pessoas por grupo · 2 sorteadas todo mês · 3 nos meses 4 e 8 · todas sorteadas até o mês 12'
 
+/** Os dois textos de aceite são gravados pelo banco (texto_consentimento). Mudou aqui, precisa de migration nova. */
 export const TEXTO_REGULAMENTO =
-  `Aceito as regras publicadas do ${NOME_DO_CLUBE}: grupo fechado de 24 pessoas no mesmo plano; cobrança somente por Pix Automático e somente quando o grupo completar 24 pessoas; todo mês 2 integrantes em dia são sorteadas; nos meses 4 e 8 há um sorteio extra, com 3 sorteadas, só entre quem está em dia; quem já foi sorteada não concorre de novo; quem para de pagar sai do sorteio; todas as integrantes em dia são sorteadas até o mês 11. ` +
-  A_DEFINIR.atraso +
-  ' ' +
-  A_DEFINIR.regulamento
+  `Aceito as regras publicadas do ${NOME_DO_CLUBE}: grupo fechado de 24 pessoas no mesmo plano; cobrança somente por Pix Automático e somente quando o grupo completar 24 pessoas; todo mês 2 integrantes em dia são sorteadas; nos meses 4 e 8 há um sorteio extra, com 3 sorteadas, só entre quem está em dia; quem já foi sorteada não concorre de novo; quem para de pagar sai do sorteio; todas as integrantes em dia são sorteadas até o mês 11.`
 
 export const TEXTO_OPTIN_WHATSAPP =
-  `Aceito receber mensagens de WhatsApp sobre a minha participação no ${NOME_DO_CLUBE}. Este aceite é opcional e separado do regulamento. ` +
-  A_DEFINIR.whatsapp
+  `Aceito receber mensagens de WhatsApp sobre a minha participação no ${NOME_DO_CLUBE}. Este aceite é opcional e separado do regulamento.`
 
 export const CTA_LISTA = 'Quero entrar na lista'
 export const CTA_PLANOS = 'Ver os planos'

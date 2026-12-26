@@ -6,7 +6,7 @@ import { MeusSorteios, type CalendarioDaCliente } from '@/components/MeusSorteio
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { A_DEFINIR, LINHA_CHANCE, LINHA_SORTEIO } from '@/lib/copy'
+import { LINHA_CHANCE, LINHA_SORTEIO, PIX_NAO_LIBERADO } from '@/lib/copy'
 import { formatarData, formatarReais } from '@/lib/format'
 import { saldoDoCredito } from '@/lib/saldo-credito'
 import { getPlanByNome, getPlanBySlug, type Plan } from '@/lib/plans'
@@ -200,7 +200,7 @@ export default function Area() {
                     {creditoBloqueado && (
                       <p className="rounded-xl bg-[#F2C9D6]/40 p-3 font-medium text-[#A52751]">Seu crédito está bloqueado porque a mensalidade não está em dia. Regularize o pagamento e ele é liberado.</p>
                     )}
-                    <p className="text-muted-foreground">{LINHA_SORTEIO} {A_DEFINIR.creditoEtapas} {A_DEFINIR.validadeCredito}</p>
+                    <p className="text-muted-foreground">{LINHA_SORTEIO}</p>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -209,7 +209,7 @@ export default function Area() {
                   </div>
                 )}
                 {!sorteada && (
-                  <p>Preço de membro: {plano ? `${Math.round(plano.precoMembro * 100)}%` : `${planoDb?.preco_membro_pct ?? '—'}%`} a menos nos serviços, enquanto não for sorteada. {A_DEFINIR.creditoSomaDesconto}</p>
+                  <p>Preço de membro: {plano ? `${Math.round(plano.precoMembro * 100)}%` : `${planoDb?.preco_membro_pct ?? '—'}%`} a menos nos serviços, enquanto não for sorteada.</p>
                 )}
               </CardContent>
             </Card>
@@ -219,8 +219,8 @@ export default function Area() {
               <CardContent className="space-y-3 text-sm">
                 <p>{assinatura ? (PIX[assinatura.status] ?? assinatura.status) : 'Cobrança ainda não criada.'}</p>
                 {assinatura?.motivo && <p className="text-muted-foreground">Motivo registrado: {assinatura.motivo}</p>}
-                {!assinatura && <p>{A_DEFINIR.pixLiberacao}</p>}
-                <p>{pagos} mensalidade(s) confirmada(s) de 12. {A_DEFINIR.cancelamento}</p>
+                {!assinatura && <p>{PIX_NAO_LIBERADO}</p>}
+                <p>{pagos} mensalidade(s) confirmada(s) de 12.</p>
                 {assinatura?.checkout_url && assinatura.status === 'checkout_criado' && (
                   <Button asChild><a href={assinatura.checkout_url}>Abrir autorização do Pix</a></Button>
                 )}

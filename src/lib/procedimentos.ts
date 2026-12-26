@@ -106,15 +106,15 @@ export interface OfertaPlano {
   bonus: number
   /** Procedimento da assinatura + crédito. O bônus já está dentro do crédito. */
   soma: number
-  /** "quase R$ 2.000" quando a soma fica perto de um milhar redondo. */
-  quase: string | null
+  /** "quase R$ 2.000" ou "mais de R$ 2.000" quando a soma fica perto de um milhar redondo. */
+  aproximado: string | null
   desconto: number
 }
 
-function quaseMilhar(soma: number): string | null {
+export function aproximarMilhar(soma: number): string | null {
   const milhar = Math.round(soma / 1000) * 1000
-  if (milhar > 0 && soma !== milhar && Math.abs(soma - milhar) <= 60) return `quase ${inteiro.format(milhar)}`
-  return null
+  if (milhar === 0 || soma === milhar || Math.abs(soma - milhar) > 60) return null
+  return `${soma > milhar ? 'mais de' : 'quase'} ${inteiro.format(milhar)}`
 }
 
 /** Ganho na assinatura e crédito do sorteio, sem somar o bônus de novo. */
@@ -140,7 +140,7 @@ export function ofertaDoPlano(plano: {
     credito: plano.credito,
     bonus,
     soma,
-    quase: quaseMilhar(soma),
+    aproximado: aproximarMilhar(soma),
     desconto: plano.desconto,
   }
 }

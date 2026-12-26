@@ -45,7 +45,7 @@ export function CartaoPlano({
         <div className={`mt-4 border-t pt-4 ${escuro ? 'border-white/15' : 'border-[#2A1420]/10'}`}>
           <p className={`text-[12px] ${rotulo}`}>Você recebe</p>
           <p className="mt-1 text-[26px] font-medium tabular-nums leading-none sm:text-[40px]">{inteiro.format(oferta.soma)}</p>
-          {oferta.quase && <p className={`mt-1 text-[13px] ${mudo}`}>{oferta.quase}</p>}
+          {oferta.aproximado && <p className={`mt-1 text-[13px] ${mudo}`}>{oferta.aproximado}</p>}
           <p className="mt-3">
             <span className="inline-flex max-w-full rounded-full bg-[#a52751] px-2 py-0.5 text-center text-[10px] font-medium leading-tight text-white sm:text-[11px]">
               Ganhe ao assinar
