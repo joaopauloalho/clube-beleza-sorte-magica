@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { ULTIMO_MES_COM_SORTEIO } from '../../src/lib/calendarioDoGrupo.js'
 import { filtrarElegiveis, quantidadeDoMes, sortear } from '../../src/lib/sorteio.js'
+import { acasoSeguro } from '../_lib/acaso.js'
 import { lerEstadoDoCalendario } from '../_lib/calendario-servidor.js'
 import { dataIso, ehUuid, mensagemDoBanco } from '../_lib/operador-validacao.js'
 import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
@@ -38,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         status: membro.status ?? '',
       })),
     )
-    const escolhidos = sortear(elegiveis, quantidadeDoMes(mes, prevista, elegiveis.length), Math.random)
+    const escolhidos = sortear(elegiveis, quantidadeDoMes(mes, prevista, elegiveis.length), acasoSeguro)
     if (escolhidos.length === 0) return res.status(409).json({ erro: mensagemDoBanco('sem_elegiveis') })
 
     const aplicado = await admin.rpc('aplicar_sorteio', {
