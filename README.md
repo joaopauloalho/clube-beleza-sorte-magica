@@ -26,7 +26,7 @@ Os valores ficam em `src/lib/plans.ts`, os textos em `src/lib/copy.ts` e `src/li
 2. **Conversas.** Na mesma aba, cada contato tem origem, etapa (na lista, conversando, assinou, agora não), motivo, observações, Instagram e data do último contato, com filtros, botão do WhatsApp e planilha.
 3. **Abrir as vagas.** Painel, aba Grupos, "Abrir vagas". Antes disso, `/adesao` avisa que as vagas estão fechadas e leva para a lista. Depois, a página inicial passa a oferecer a vaga sozinha. Para vender primeiro para a lista, mande o link `/adesao` por WhatsApp antes de anunciar.
 4. **Iniciar o grupo.** Painel, aba Grupos, "Iniciar grupo", a partir de 12 pessoas. Você escolhe a data do primeiro sorteio, as vagas fecham e o calendário nasce ali.
-5. **Todo mês.** Aba Pagamentos: marque quem pagou. Aba Sorteios, a partir do dia 5: confira os pagamentos e, na data do sorteio, sorteie.
+5. **Todo mês.** Aba Pagamentos: marque quem pagou. Aba Sorteios, a partir do dia 5: confira os pagamentos e, na data do sorteio, sorteie. Se um pagamento mudar a situação de alguém depois da conferência, o banco recusa o sorteio até você refazer a conferência.
 
 ## Desenvolvimento
 
@@ -92,7 +92,7 @@ O que a migration de lançamento faz e não faz:
 - Os três planos antigos continuam guardados, com `ativo = false`. Preço novo é linha nova, então quem assinou antes continua ligada ao plano que contratou.
 - A ficha de contato fica em `crm_contatos`, que só o operador lê. Toda escrita passa pelas rotas do painel.
 - Cada conta lê só o cadastro ligado a ela. Ter o mesmo e-mail de um cadastro antigo não basta mais.
-- Para voltar atrás, reative as linhas antigas de planos e publique o deploy anterior.
+- Para voltar atrás, desative as duas linhas novas de planos, reative as três antigas e publique o deploy anterior.
 
 Papel de admin ou operador, com o uuid de Authentication → Users:
 
