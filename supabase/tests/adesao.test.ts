@@ -73,8 +73,10 @@ test('página antiga, regulamento sem aceite e dados inválidos não reservam', 
   assert.equal(await tentar({ p_cpf: '11111111111' }), 'cpf')
   assert.equal(await tentar({ p_whatsapp: '4333330000' }), 'whatsapp')
   assert.equal(await tentar({}, 'essencial'), 'plano_inexistente')
-  assert.equal(await tentar({ p_whatsapp: foneDeTeste(1) }), 'whatsapp_existente')
-  assert.equal(await tentar({ p_cpf: cpfDeTeste(2) }), 'cpf_existente')
+  assert.equal(await tentar({ p_whatsapp: foneDeTeste(1) }), 'cadastro_existente')
+  assert.equal(await tentar({ p_cpf: cpfDeTeste(2) }), 'cadastro_existente')
+  // Sem um plano à venda, a resposta não conta se o CPF ou o WhatsApp são de uma integrante.
+  assert.equal(await tentar({ p_cpf: cpfDeTeste(2), p_whatsapp: foneDeTeste(1) }, 'essencial'), 'plano_inexistente')
   assert.equal(await valor(db, `select count(*)::int from public.membros where user_id = $1`, [uid]), 0)
 })
 
@@ -162,6 +164,7 @@ test('a vaga 50 fecha o grupo e a 51ª pessoa não entra', async () => {
   assert.deepEqual(grupo, { status: 'completo', vagas_preenchidas: 50 })
   assert.equal(await aberta(), false)
   assert.equal((await reservar(db, 150, 'suprema')).resposta.erro, 'vagas_fechadas')
+  assert.equal((await reservar(db, 152, 'suprema', { p_cpf: cpfDeTeste(101) })).resposta.erro, 'vagas_fechadas')
 
   const ultima = await valor<string>(db, 'select id from public.membros where grupo_id = $1 and cota = 50', [grupo_id])
   await servico(() => chamar(db, 'cancelar_reserva', { p_membro_id: ultima, p_motivo: 'Desistiu antes do início', p_ator: operador }))

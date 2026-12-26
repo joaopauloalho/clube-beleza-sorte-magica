@@ -377,14 +377,6 @@ begin
     return jsonb_build_object('ok', false, 'erro', 'sem_email');
   end if;
 
-  -- Só impede quando o dado já pertence a uma adesão. Cadastro da lista de espera não trava ninguém.
-  if exists (select 1 from public.leads l where l.user_id is not null and public.whatsapp_normalizado(l.whatsapp) = v_norm) then
-    return jsonb_build_object('ok', false, 'erro', 'whatsapp_existente');
-  end if;
-  if exists (select 1 from public.leads l where l.user_id is not null and l.cpf = v_cpf) then
-    return jsonb_build_object('ok', false, 'erro', 'cpf_existente');
-  end if;
-
   select * into v_plano from public.planos where slug = p_plano_slug and ativo;
   if not found then
     return jsonb_build_object('ok', false, 'erro', 'plano_inexistente');
@@ -402,6 +394,17 @@ begin
     return jsonb_build_object('ok', false, 'erro', 'vagas_fechadas');
   end if;
   v_total := coalesce(v_grupo.total_vagas, 50);
+
+  -- Só impede quando o dado já pertence a uma adesão. Cadastro da lista de espera não trava ninguém.
+  -- Vem depois do plano e da vaga, e não diz qual dos dois repetiu: assim ninguém usa a adesão para
+  -- descobrir se um CPF ou um WhatsApp é de uma integrante.
+  if exists (
+    select 1 from public.leads l
+    where l.user_id is not null
+      and (l.cpf = v_cpf or public.whatsapp_normalizado(l.whatsapp) = v_norm)
+  ) then
+    return jsonb_build_object('ok', false, 'erro', 'cadastro_existente');
+  end if;
 
   -- A menor cota livre: uma reserva cancelada devolve o número.
   select min(n) into v_cota
@@ -992,6 +995,13 @@ create policy crm_contatos_select_operador on public.crm_contatos
 -- O site grava pela função abaixo. A política antiga deixava qualquer visitante inserir direto na
 -- tabela, sem aceite.
 drop policy if exists leads_insert_lista on public.leads;
+
+-- Cada pessoa lê só o cadastro ligado à própria conta. A regra antiga aceitava qualquer conta com o mesmo
+-- e-mail, e o e-mail só prova quem é a pessoa se a confirmação estiver ligada no Supabase.
+drop policy if exists leads_select_own_or_operator on public.leads;
+create policy leads_select_own_or_operator on public.leads
+  for select to authenticated
+  using ((select public.is_operator()) or user_id = (select auth.uid()));
 
 -- p_aceitou_regulamento continua só para a página antiga em cache; a lista não pede mais o regulamento.
 -- Essa página não manda origem, e o aceite dela é guardado com o texto que ela mostrou.

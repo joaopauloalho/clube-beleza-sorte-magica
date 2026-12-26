@@ -91,6 +91,11 @@ test('visitante e conta comum não leem nem escrevem na ficha', async () => {
   assert.equal((await cadastro('43980000001')).etapa, 'na_lista')
 })
 
+test('conta com o e-mail de outra pessoa não lê o cadastro dela', async () => {
+  const mesmoEmail = await criarConta(db, 'antiga1@exemplo.test')
+  assert.deepEqual(await como(db, 'authenticated', mesmoEmail, () => linhas(db, 'select * from public.leads')), [])
+})
+
 test('o operador lê tudo, mas só altera pela função do servidor', async () => {
   const lidos = await como(db, 'authenticated', operador, () => linhas(db, 'select * from public.crm_contatos'))
   assert.ok(lidos.length >= 4)

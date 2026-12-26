@@ -36,12 +36,11 @@ const ERROS_DE_CAMPO: Record<string, Record<string, string>> = {
   nome: { nome: 'Confira o nome.' },
   cpf: { cpf: 'CPF inválido' },
   whatsapp: { whatsapp: 'Confira o WhatsApp, com DDD.' },
-  cpf_existente: { cpf: 'Este CPF já tem uma vaga em outra conta. Entre com o e-mail dela ou fale com a clínica.' },
-  whatsapp_existente: { whatsapp: 'Este WhatsApp já tem uma vaga em outra conta. Entre com o e-mail dela ou fale com a clínica.' },
   regulamento: { aceitouRegulamento: 'É preciso aceitar o regulamento.' },
 }
 
 const ERROS_DA_RESERVA: Record<string, string> = {
+  cadastro_existente: 'Este CPF ou WhatsApp já tem uma vaga em outra conta. Entre com o e-mail dela ou fale com a clínica.',
   vagas_fechadas: 'As vagas acabaram de fechar. Entre na lista para saber da próxima abertura.',
   pagina_desatualizada: 'O regulamento mudou depois que esta página abriu. Atualize a página para ler a versão nova.',
   plano_inexistente: 'Este plano não está mais à venda. Escolha outro.',
@@ -56,6 +55,7 @@ const ERROS_DA_CONTA: Record<string, string> = {
   over_email_send_rate_limit: 'Muitos cadastros ao mesmo tempo. Espere alguns minutos e tente de novo.',
   over_request_rate_limit: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
   email_address_invalid: 'Este e-mail não foi aceito. Confira se está escrito certo.',
+  email_address_not_authorized: 'Não conseguimos mandar o e-mail de confirmação. Fale com a clínica para reservar.',
 }
 
 type SituacaoDaConta = 'pronta' | 'confirmar_email' | 'outra_senha' | { erro: string }

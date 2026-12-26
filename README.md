@@ -91,6 +91,7 @@ O que a migration de lançamento faz e não faz:
 - O formulário público nunca altera o cadastro de outra pessoa. Se o WhatsApp já existe, a resposta é a mesma de um cadastro novo e nada é sobrescrito.
 - Os três planos antigos continuam guardados, com `ativo = false`. Preço novo é linha nova, então quem assinou antes continua ligada ao plano que contratou.
 - A ficha de contato fica em `crm_contatos`, que só o operador lê. Toda escrita passa pelas rotas do painel.
+- Cada conta lê só o cadastro ligado a ela. Ter o mesmo e-mail de um cadastro antigo não basta mais.
 - Para voltar atrás, reative as linhas antigas de planos e publique o deploy anterior.
 
 Papel de admin ou operador, com o uuid de Authentication → Users:
@@ -142,7 +143,9 @@ O script clona https://github.com/AbacatePay/abacatepay-mcp em `tools/abacatepay
 
 Antes de abrir as vagas:
 
-- **Confirmação de e-mail no Supabase.** Ela está ligada, e o envio de e-mails que vem com o Supabase aceita poucos por hora. No dia da abertura, isso trava a criação de contas. Em Authentication, desligue "Confirm email" ou configure um servidor de e-mail próprio (SMTP). Se deixar ligada, inclua `https://clube-beleza-sorte-magica.vercel.app/**` nos endereços de retorno permitidos.
+- **Envio de e-mails no Supabase.** A confirmação de e-mail está ligada. Sem um servidor de e-mail próprio, o Supabase só entrega mensagens para os membros do projeto, e quem é de fora não consegue criar conta (erro `email_address_not_authorized`). Há dois caminhos:
+  1. Recomendado: configurar um servidor de e-mail próprio (SMTP) em Authentication, ajustar o limite por hora para o dia da abertura e incluir `https://clube-beleza-sorte-magica.vercel.app/**` nos endereços de retorno permitidos. O mesmo servidor serve depois para recuperar senha.
+  2. Mais rápido: desligar "Confirm email". Qualquer pessoa passa a poder criar conta com um e-mail que não é dela, então a clínica confere cada reserva pelo WhatsApp antes de iniciar o grupo.
 - **Papel de operador.** Inserir em `user_roles` quem mais vai usar o painel.
 
 Antes de cobrar pelo site:
