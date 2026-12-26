@@ -3,16 +3,15 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { bonusEmServicos, frasePorDia, PLANS, getPlanBySlug, precoEmCentavos } from './plans'
+import { bonusEmServicos, frasePorDia, getPlanBySlug, GROUP_SIZE, PLANS, precoEmCentavos } from './plans'
 import { formatarReais } from './format'
 
-test('há três planos e os valores canônicos', () => {
-  assert.equal(PLANS.length, 3)
-  assert.deepEqual(PLANS.map((plano) => [plano.slug, plano.mensalidade, plano.total12, plano.credito, plano.bonusClinica, plano.precoMembro]), [
-    ['essencial', 50, 600, 700, 0.17, 0.1],
-    ['radiante', 75, 900, 1200, 0.25, 0.15],
-    ['suprema', 100, 1200, 1700, 0.33, 0.2],
+test('há dois planos à venda, com a Suprema na frente e em destaque', () => {
+  assert.deepEqual(PLANS.map((plano) => [plano.slug, plano.mensalidade, plano.total12, plano.credito, plano.bonusClinica, plano.precoMembro, plano.destaque]), [
+    ['suprema', 149, 1788, 2400, 0.34, 0.2, true],
+    ['radiante', 99, 1188, 1500, 0.26, 0.15, false],
   ])
+  assert.equal(GROUP_SIZE, 50)
 })
 
 test('o total de 12 meses é a mensalidade vezes 12', () => {
@@ -22,16 +21,16 @@ test('o total de 12 meses é a mensalidade vezes 12', () => {
 test('o bônus em serviços é o crédito menos as 12 mensalidades', () => {
   assert.deepEqual(
     PLANS.map((plano) => bonusEmServicos(plano.credito, plano.total12)),
-    [100, 300, 500],
+    [612, 312],
   )
   for (const plano of PLANS) {
-    assert.equal(bonusEmServicos(plano.credito, plano.total12), plano.credito - plano.total12)
+    assert.equal(plano.bonusClinica, Math.round((bonusEmServicos(plano.credito, plano.total12) / plano.total12) * 100) / 100)
   }
 })
 
 test('o preço por dia divide a mensalidade por 30', () => {
-  assert.equal(frasePorDia(50), `menos de ${formatarReais(1.7)} por dia`)
-  assert.equal(frasePorDia(75), `${formatarReais(2.5)} por dia`)
+  assert.equal(frasePorDia(99), `${formatarReais(3.3)} por dia`)
+  assert.equal(frasePorDia(149), `menos de ${formatarReais(5)} por dia`)
   assert.equal(frasePorDia(100), `${formatarReais(3.33)} por dia`)
 })
 
@@ -57,7 +56,7 @@ test('a migration da Radiante só troca o crédito de 1350 para 1200', () => {
 
 test('busca por slug e centavos', () => {
   assert.equal(getPlanBySlug('radiante')?.nome, 'Beleza Radiante')
-  assert.equal(getPlanBySlug('inexistente'), undefined)
-  assert.equal(precoEmCentavos(75), 7500)
+  assert.equal(getPlanBySlug('essencial'), undefined)
+  assert.equal(precoEmCentavos(149), 14900)
   assert.equal(precoEmCentavos(1125), 112500)
 })

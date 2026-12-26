@@ -1,32 +1,27 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  filtrarIntegrantesParaPlanilha,
-  filtrarLeadsSemCota,
-  rotuloSituacao,
-  sorteadaDaLinha,
-  type FiltroDaTela,
-} from '../../src/lib/lista-operador.js'
+  filtrarContatos,
+  montarContatos,
+  rotuloOrigem,
+  type FichaDoContato,
+  type FiltroDeContatos,
+  type LeadDaLista,
+} from '../../src/lib/contatos.js'
+import { hojeEmSaoPaulo } from '../../src/lib/datas.js'
+import { lerTudo } from '../../src/lib/ler-tudo.js'
+import { filtrarIntegrantes, rotuloSituacao, sorteadaDaLinha, type FiltroDaTela } from '../../src/lib/lista-operador.js'
+import { MOTIVOS_AGORA_NAO, ETAPAS } from '../../src/lib/lista-espera.js'
+import { situacoesPorMembro, type PagamentoDoCiclo } from '../../src/lib/mensalidades.js'
 import { saldoDoCredito, type UsoParaSaldo } from '../../src/lib/saldo-credito.js'
 import { centavosParaPlanilha, dataParaPlanilha, planilha } from '../_lib/csv.js'
 import { mensagemDoBanco, validarPlanilha } from '../_lib/operador-validacao.js'
 import { clienteServico, exigirOperador } from '../_lib/supabase-admin.js'
 
-interface LeadBruto {
-  id: string
-  nome: string
-  whatsapp: string | null
-  email: string | null
-  plano_interesse: string | null
-  status: string | null
-  created_at: string
-}
-
 interface MembroBruto {
   id: string
   cota: number | null
   status: string
-  em_dia: boolean
   data_contemplacao: string | null
   grupo_id: string
   leads: { nome: string; whatsapp: string | null; email: string | null } | { nome: string; whatsapp: string | null; email: string | null }[] | null
@@ -39,19 +34,11 @@ interface CreditoBruto {
   membro_id: string
   valor_centavos: number
   status: string
-  bloqueado: boolean | null
 }
 
 function um<T>(valor: T | T[] | null | undefined): T | null {
   if (!valor) return null
   return Array.isArray(valor) ? (valor[0] ?? null) : valor
-}
-
-function rotuloLead(status: string | null): string {
-  if (status === 'lista_espera') return 'Lista de espera'
-  if (status === 'adesao') return 'Adesão'
-  if (status === 'pendente') return 'Pendente'
-  return status ?? ''
 }
 
 function rotuloCredito(status: string): string {
@@ -60,33 +47,38 @@ function rotuloCredito(status: string): string {
   return status
 }
 
-async function planilhaDeLeads(admin: SupabaseClient, busca: string): Promise<string> {
-  const [leadsRes, membrosRes] = await Promise.all([
-    admin.from('leads').select('id, nome, whatsapp, email, plano_interesse, status, created_at').order('created_at', { ascending: false }),
-    admin.from('membros').select('leads!membros_lead_id_fkey(whatsapp)'),
+async function planilhaDeContatos(admin: SupabaseClient, filtro: FiltroDeContatos): Promise<string> {
+  const [leads, fichas, membros, autorizacoes] = await Promise.all([
+    lerTudo<LeadDaLista>((de, ate) => admin.from('leads').select('id, nome, whatsapp, status, created_at').order('id').range(de, ate)),
+    lerTudo<FichaDoContato>((de, ate) => admin.from('crm_contatos').select('lead_id, instagram, origem, etapa, motivo_agora_nao, observacoes, ultimo_contato_em').order('lead_id').range(de, ate)),
+    lerTudo<{ leads: MembroBruto['leads'] }>((de, ate) => admin.from('membros').select('leads!membros_lead_id_fkey(whatsapp)').neq('status', 'cancelado').order('id').range(de, ate)),
+    lerTudo<{ lead_id: string }>((de, ate) => admin.from('consentimentos').select('lead_id').eq('tipo', 'whatsapp_opt_in').eq('aceito', true).order('id').range(de, ate)),
   ])
-  if (leadsRes.error) throw new Error(mensagemDoBanco(leadsRes.error.message))
-  if (membrosRes.error) throw new Error(mensagemDoBanco(membrosRes.error.message))
-
-  const whatsapps = new Set<string>()
-  for (const linha of (membrosRes.data ?? []) as { leads: MembroBruto['leads'] }[]) {
-    const whatsapp = um(linha.leads)?.whatsapp
-    if (whatsapp) whatsapps.add(whatsapp)
+  for (const busca of [leads, fichas, membros, autorizacoes]) {
+    if (busca.error) throw new Error('Não foi possível ler a lista de espera.')
   }
 
-  const leads = filtrarLeadsSemCota((leadsRes.data ?? []) as LeadBruto[], whatsapps, busca)
-  const linhas: string[][] = [['Nome', 'WhatsApp', 'E-mail', 'Plano de interesse', 'Situação', 'Entrou em']]
-  for (const lead of leads) {
-    linhas.push([
-      lead.nome,
-      lead.whatsapp ?? '',
-      lead.email ?? '',
-      lead.plano_interesse ?? '',
-      rotuloLead(lead.status),
-      dataParaPlanilha(lead.created_at),
-    ])
-  }
-  return planilha(linhas)
+  const contatos = montarContatos({
+    leads: leads.data,
+    fichas: fichas.data,
+    whatsappsComVaga: membros.data.map((linha) => um(linha.leads)?.whatsapp ?? ''),
+    leadsComAutorizacao: autorizacoes.data.map((linha) => linha.lead_id),
+  })
+  return planilha([
+    ['Nome', 'WhatsApp', 'Instagram', 'Origem', 'Etapa', 'Motivo do agora não', 'Observações', 'Último contato', 'Autorizou WhatsApp', 'Entrou em'],
+    ...filtrarContatos(contatos, filtro).map((contato) => [
+      contato.nome,
+      contato.whatsapp,
+      contato.instagram ?? '',
+      rotuloOrigem(contato.origem),
+      ETAPAS[contato.etapa],
+      contato.motivo ? MOTIVOS_AGORA_NAO[contato.motivo] : '',
+      contato.observacoes,
+      dataParaPlanilha(contato.ultimoContato),
+      contato.saiuDaLista ? 'Pediu para sair' : contato.autorizouWhatsapp ? 'Sim' : 'Não',
+      dataParaPlanilha(contato.entrouEm),
+    ]),
+  ])
 }
 
 async function planilhaDeIntegrantes(
@@ -95,25 +87,37 @@ async function planilhaDeIntegrantes(
   filtro: FiltroDaTela,
   busca: string,
 ): Promise<string> {
-  const [membrosRes, creditosRes, usosRes] = await Promise.all([
-    admin.from('membros').select('id, cota, status, em_dia, data_contemplacao, grupo_id, leads!membros_lead_id_fkey(nome, whatsapp, email), planos!membros_plano_id_fkey(nome), grupos!membros_grupo_id_fkey(nome)').eq('grupo_id', grupoId).order('cota'),
-    admin.from('creditos').select('id, membro_id, valor_centavos, status, bloqueado'),
+  const [membrosRes, creditosRes, usosRes, pagamentosRes, inicioRes] = await Promise.all([
+    admin.from('membros').select('id, cota, status, data_contemplacao, grupo_id, leads!membros_lead_id_fkey(nome, whatsapp, email), planos!membros_plano_id_fkey(nome), grupos!membros_grupo_id_fkey(nome)').eq('grupo_id', grupoId).order('cota'),
+    admin.from('creditos').select('id, membro_id, valor_centavos, status'),
     admin.from('usos_credito').select('credito_id, valor_centavos, status'),
+    lerTudo<PagamentoDoCiclo & { membro_id: string }>((de, ate) => admin.from('pagamentos').select('membro_id, status, competencia, created_at').eq('grupo_id', grupoId).order('id').range(de, ate)),
+    admin.from('calendario_sorteio').select('grupo_id, mes, data_prevista').eq('grupo_id', grupoId).eq('mes', 1),
   ])
   if (membrosRes.error) throw new Error(mensagemDoBanco(membrosRes.error.message))
   if (creditosRes.error) throw new Error(mensagemDoBanco(creditosRes.error.message))
   if (usosRes.error) throw new Error(mensagemDoBanco(usosRes.error.message))
+  if (pagamentosRes.error) throw new Error(mensagemDoBanco(pagamentosRes.error.message))
+  if (inicioRes.error) throw new Error(mensagemDoBanco(inicioRes.error.message))
 
   const usos = (usosRes.data ?? []) as UsoParaSaldo[]
   const creditos = (creditosRes.data ?? []) as CreditoBruto[]
-  const brutos = ((membrosRes.data ?? []) as MembroBruto[]).map((membro) => ({
+  const membros = (membrosRes.data ?? []) as MembroBruto[]
+  const situacoes = situacoesPorMembro({
+    membros,
+    pagamentos: pagamentosRes.data,
+    calendarios: inicioRes.data ?? [],
+    hoje: hojeEmSaoPaulo(),
+  })
+  const brutos = membros.map((membro) => ({
     ...membro,
     nome: um(membro.leads)?.nome ?? '',
+    mensalidade: situacoes.get(membro.id) ?? 'aguardando_primeira' as const,
   }))
-  const linhasFiltradas = filtrarIntegrantesParaPlanilha(brutos, grupoId, filtro, busca)
+  const linhasFiltradas = filtrarIntegrantes(brutos, grupoId, filtro, busca)
 
   const linhas: string[][] = [[
-    'Nome', 'WhatsApp', 'E-mail', 'Plano', 'Grupo', 'Cota', 'Situação', 'Em dia', 'Crédito', 'Saldo', 'Situação do crédito', 'Bloqueado',
+    'Nome', 'WhatsApp', 'E-mail', 'Plano', 'Grupo', 'Número', 'Situação', 'Em dia', 'Crédito', 'Saldo', 'Situação do crédito', 'Bloqueado',
   ]]
   for (const membro of linhasFiltradas) {
     const sorteada = sorteadaDaLinha(membro.status, membro.data_contemplacao)
@@ -128,18 +132,18 @@ async function planilhaDeIntegrantes(
       um(membro.planos)?.nome ?? '',
       um(membro.grupos)?.nome ?? '',
       membro.cota == null ? '' : String(membro.cota),
-      rotuloSituacao(membro.status, membro.em_dia, sorteada),
-      membro.em_dia ? 'Sim' : 'Não',
+      rotuloSituacao(membro.status, membro.mensalidade, sorteada),
+      membro.mensalidade === 'em_dia' ? 'Sim' : 'Não',
       doMembro.length === 0 ? '' : centavosParaPlanilha(concedido),
       doMembro.length === 0 ? '' : centavosParaPlanilha(saldo),
       doMembro.map((credito) => rotuloCredito(credito.status)).join(' | '),
-      doMembro.length === 0 ? '' : (doMembro.some((credito) => credito.bloqueado) ? 'Sim' : 'Não'),
+      doMembro.length === 0 ? '' : (membro.mensalidade === 'em_dia' ? 'Não' : 'Sim'),
     ])
   }
   return planilha(linhas)
 }
 
-/** CSV de leads ou de integrantes, com os filtros da tela. Só operador. */
+/** CSV da lista de espera ou das integrantes, com os filtros da tela. Só operador. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).end()
 
@@ -149,10 +153,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!entrada.ok) return res.status(400).json({ erro: entrada.erro })
 
     const admin = clienteServico()
-    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-    const arquivo = entrada.valor.tipo === 'leads'
-      ? { nome: `leads-${hoje}.csv`, corpo: await planilhaDeLeads(admin, entrada.valor.busca) }
-      : { nome: `integrantes-${hoje}.csv`, corpo: await planilhaDeIntegrantes(admin, entrada.valor.grupoId as string, entrada.valor.filtro, entrada.valor.busca) }
+    const pedido = entrada.valor
+    const arquivo = pedido.tipo === 'contatos'
+      ? { nome: `lista-de-espera-${hojeEmSaoPaulo()}.csv`, corpo: await planilhaDeContatos(admin, pedido.filtro) }
+      : { nome: `integrantes-${hojeEmSaoPaulo()}.csv`, corpo: await planilhaDeIntegrantes(admin, pedido.grupoId, pedido.filtro, pedido.busca) }
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8')
     res.setHeader('Content-Disposition', `attachment; filename="${arquivo.nome}"`)

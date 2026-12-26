@@ -1,5 +1,5 @@
 import { formatarData } from '@/lib/format'
-import { chanceDoProximoSorteio, nomeDoMes } from '@/lib/operador-resumo'
+import { mesPorExtenso, numeroDaVaga } from '@/lib/operador-resumo'
 
 export interface MesDoCalendario {
   mes: number
@@ -16,40 +16,29 @@ export interface CalendarioDaCliente {
   meses: MesDoCalendario[]
 }
 
-function rotuloDoMes(m: MesDoCalendario): string {
-  if (!m.data) return `Mês ${m.mes}`
-  return nomeDoMes(new Date(`${m.data}T12:00:00`).getMonth())
+function descricao(m: MesDoCalendario): string {
+  if (m.estado === 'sem_sorteio') return 'Última mensalidade, sem sorteio.'
+  if (m.estado === 'feito') return `Números sorteados: ${(m.cotas_sorteadas ?? []).map(numeroDaVaga).join(', ') || '—'}.`
+  return m.sorteadas === 1 ? '1 pessoa será sorteada.' : `${m.sorteadas} pessoas serão sorteadas.`
 }
 
-/** Só mostra contagens e números de cota. Nunca nome nem situação de outra pessoa. */
-export function MeusSorteios({ calendario, minhaCota }: { calendario: CalendarioDaCliente; minhaCota: number | null }) {
+/** Só mostra quantidades e números. Nunca nome nem situação de outra pessoa. */
+export function MeusSorteios({ calendario, meuNumero }: { calendario: CalendarioDaCliente; meuNumero: number | null }) {
   return (
-    <ol className="space-y-2">
-      {calendario.meses.map((m) => {
-        const minha = minhaCota != null && (m.cotas_sorteadas ?? []).includes(minhaCota)
-        return (
-          <li key={m.mes} className={`rounded-2xl border p-4 ${m.estado === 'proximo' ? 'border-[#A52751] bg-[#F2C9D6]/30' : 'border-[#E4D9D3] bg-white'}`}>
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="font-medium capitalize">{rotuloDoMes(m)}</p>
-              <p className="text-xs text-[#6B5560]">{m.data ? formatarData(m.data) : `mês ${m.mes}`}</p>
-            </div>
-            {m.estado === 'sem_sorteio' && <p className="text-[15px] text-[#6B5560]">Última mensalidade. Sem sorteio neste mês.</p>}
-            {m.estado === 'previsto' && <p className="text-[15px]">{m.sorteadas} cota(s) previstas. A chance real é calculada no dia, com quem estiver em dia.</p>}
-            {m.estado === 'proximo' && (
-              <p className="text-[15px]">
-                {m.sorteadas} cota(s) entre {m.concorrem ?? '—'} em dia agora
-                {m.concorrem ? <> · chance real <strong>{chanceDoProximoSorteio(m.sorteadas, m.concorrem)}</strong></> : null}
-              </p>
-            )}
-            {m.estado === 'feito' && (
-              <p className="text-[15px]">
-                Cotas sorteadas: {(m.cotas_sorteadas ?? []).map((c) => String(c).padStart(2, '0')).join(', ') || '—'}
-                {minha && <strong className="ml-1 text-[#A52751]">Uma delas é a sua.</strong>}
-              </p>
-            )}
-          </li>
-        )
-      })}
+    <ol className="border-b border-[#D9CCC5]">
+      {calendario.meses.map((m) => (
+        <li key={m.mes} className="border-t border-[#D9CCC5] py-3.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <p className="text-[17px] font-medium first-letter:uppercase">{m.data ? mesPorExtenso(m.data) : `Mês ${m.mes}`}</p>
+            {m.estado !== 'sem_sorteio' && m.data && <p className="text-[15px] tabular-nums text-[#6B5560]">{formatarData(m.data)}</p>}
+          </div>
+          <p className="mt-0.5 text-[16px] leading-relaxed text-[#6B5560]">
+            {descricao(m)}
+            {m.estado === 'proximo' && <strong className="font-medium text-[#A52751]"> É o próximo sorteio.</strong>}
+            {meuNumero != null && (m.cotas_sorteadas ?? []).includes(meuNumero) && <strong className="font-medium text-[#A52751]"> Um deles é o seu.</strong>}
+          </p>
+        </li>
+      ))}
     </ol>
   )
 }

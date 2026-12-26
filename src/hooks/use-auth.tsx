@@ -7,7 +7,8 @@ export type Papel = 'admin' | 'operador' | null
 interface AuthContextType {
   session: Session | null
   user: User | null
-  papel: Papel
+  /** undefined enquanto o papel da conta que entrou não chega. */
+  papel: Papel | undefined
   isOperator: boolean
   loading: boolean
   signOut: () => Promise<void>
@@ -17,8 +18,9 @@ const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [papel, setPapel] = useState<Papel>(null)
+  const [papelLido, setPapelLido] = useState<{ conta: string; papel: Papel } | null>(null)
   const [loading, setLoading] = useState(true)
+  const conta = session?.user.id
 
   useEffect(() => {
     if (!supabaseConfigured) {
@@ -28,29 +30,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let ativo = true
 
-    const carregarPapel = async (userId?: string) => {
-      if (!userId) {
-        if (ativo) setPapel(null)
-        return
-      }
-      const { data } = await supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle()
-      const role = data?.role
-      if (!ativo) return
-      setPapel(role === 'admin' || role === 'operador' ? role : null)
-    }
-
-    supabase.auth.getSession().then(async ({ data: { session: sessao } }) => {
+    supabase.auth.getSession().then(({ data: { session: sessao } }) => {
       if (!ativo) return
       setSession(sessao)
-      await carregarPapel(sessao?.user?.id)
-      if (ativo) setLoading(false)
+      setLoading(false)
     }).catch(() => {
       if (ativo) setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sessao) => {
       setSession(sessao)
-      void carregarPapel(sessao?.user?.id)
     })
 
     return () => {
@@ -59,10 +48,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!conta) return
+    let ativo = true
+    void supabase.from('user_roles').select('role').eq('user_id', conta).maybeSingle().then(({ data }) => {
+      const role = data?.role
+      if (ativo) setPapelLido({ conta, papel: role === 'admin' || role === 'operador' ? role : null })
+    })
+    return () => {
+      ativo = false
+    }
+  }, [conta])
+
   const signOut = async () => {
     await supabase.auth.signOut()
-    setPapel(null)
   }
+
+  const papelDaConta = papelLido?.conta === conta ? papelLido?.papel : undefined
+  const papel = conta ? papelDaConta : null
 
   return (
     <AuthContext.Provider value={{

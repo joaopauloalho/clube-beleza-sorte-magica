@@ -1,43 +1,53 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { Carregando } from "@/components/Carregando";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import ListaEspera from "./pages/ListaEspera";
-import Entrar from "./pages/Entrar";
-import Area from "./pages/Area";
-import Operador from "./pages/Operador";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+// Quem chega pelo link do Instagram baixa só a página inicial e a lista. O resto vem quando a pessoa abre.
+const Adesao = lazy(() => import("./pages/Adesao"));
+const Area = lazy(() => import("./pages/Area"));
+const Entrar = lazy(() => import("./pages/Entrar"));
+const Operador = lazy(() => import("./pages/Operador"));
+const Regulamento = lazy(() => import("./pages/Regulamento"));
+
+/** Página nova começa no topo, ou na seção do link. No botão voltar, o navegador devolve a posição de antes. */
+function PosicaoDaPagina() {
+  const { pathname, hash } = useLocation();
+  const voltou = useNavigationType() === "POP";
+  useEffect(() => {
+    const secao = hash ? document.getElementById(hash.slice(1)) : null;
+    if (secao) secao.scrollIntoView();
+    else if (!voltou) window.scrollTo(0, 0);
+  }, [pathname, hash, voltou]);
+  return null;
+}
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/lista-espera" element={<ListaEspera />} />
-            {/* Adesão fechada até o lançamento do grupo novo. A página segue em pages/Adesao.tsx. */}
-            <Route path="/adesao" element={<Navigate to="/lista-espera" replace />} />
-            <Route path="/entrar" element={<Entrar />} />
-            <Route path="/cadastro" element={<Navigate to="/lista-espera" replace />} />
-            <Route path="/dashboard" element={<Navigate to="/area" replace />} />
-            <Route path="/admin" element={<Navigate to="/operador" replace />} />
-            <Route path="/area" element={<ProtectedRoute><Area /></ProtectedRoute>} />
-            <Route path="/operador" element={<ProtectedRoute requireOperator><Operador /></ProtectedRoute>} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <BrowserRouter>
+    <AuthProvider>
+      <PosicaoDaPagina />
+      <Suspense fallback={<Carregando />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/lista-espera" element={<ListaEspera />} />
+          <Route path="/regulamento" element={<Regulamento />} />
+          {/* Com as vagas fechadas, a própria página avisa e leva para a lista. Quem abre é o painel, em Grupos. */}
+          <Route path="/adesao" element={<Adesao />} />
+          <Route path="/entrar" element={<Entrar />} />
+          <Route path="/cadastro" element={<Navigate to="/adesao" replace />} />
+          <Route path="/dashboard" element={<Navigate to="/area" replace />} />
+          <Route path="/admin" element={<Navigate to="/operador" replace />} />
+          <Route path="/area" element={<ProtectedRoute><Area /></ProtectedRoute>} />
+          <Route path="/operador" element={<ProtectedRoute requireOperator><Operador /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </AuthProvider>
+  </BrowserRouter>
 );
 
 export default App;

@@ -2,115 +2,124 @@ import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { formatarData } from '@/lib/format'
-import { filtrarIntegrantes, filtrarLeadsSemCota, rotuloSituacao, sorteadaDaLinha, type FiltroDaTela } from '@/lib/lista-operador'
-import { linkWhatsapp } from '@/lib/operador-resumo'
+import { filtrarIntegrantes, rotuloSituacao, sorteadaDaLinha, vagaReservada, type FiltroDaTela } from '@/lib/lista-operador'
+import type { SituacaoDaMensalidade } from '@/lib/mensalidades'
+import { linkWhatsapp, numeroDaVaga, saudacao } from '@/lib/operador-resumo'
 import { Creditos } from './Creditos'
-import { um, type Operador } from './useOperador'
+import { um, type Membro, type Operador } from './useOperador'
 
-type Filtro = FiltroDaTela
-
-const FILTROS: { id: Filtro; rotulo: string }[] = [
+const FILTROS: { id: FiltroDaTela; rotulo: string }[] = [
   { id: 'todas', rotulo: 'Todas' },
   { id: 'em_dia', rotulo: 'Em dia' },
   { id: 'atraso', rotulo: 'Em atraso' },
   { id: 'sorteadas', rotulo: 'Sorteadas' },
   { id: 'canceladas', rotulo: 'Canceladas' },
-  { id: 'leads', rotulo: 'Leads' },
 ]
 
-function variante(status: string, emDia: boolean, sorteada: boolean): 'default' | 'secondary' | 'outline' | 'destructive' {
-  if (status === 'cancelado' || (sorteada && !emDia) || (!sorteada && !emDia && status !== 'aguardando_grupo')) return 'destructive'
-  if (sorteada) return 'default'
-  if (status === 'aguardando_grupo') return 'outline'
-  return 'secondary'
+function variante(status: string, mensalidade: SituacaoDaMensalidade, sorteada: boolean): 'default' | 'secondary' | 'outline' | 'destructive' {
+  if (vagaReservada(status) || (status !== 'cancelado' && mensalidade === 'aguardando_primeira')) return 'outline'
+  if (status === 'cancelado' || mensalidade === 'em_atraso') return 'destructive'
+  return sorteada ? 'default' : 'secondary'
 }
 
 export function Membros({ op, grupoId }: { op: Operador; grupoId: string }) {
-  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const [filtro, setFiltro] = useState<FiltroDaTela>('todas')
   const [busca, setBusca] = useState('')
-  const [baixando, setBaixando] = useState<'leads' | 'integrantes' | null>(null)
+  const [baixando, setBaixando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [cancelando, setCancelando] = useState<Membro | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [falha, setFalha] = useState<string | null>(null)
 
   const linhas = useMemo(() => filtrarIntegrantes(op.membros.map((membro) => ({ ...membro, nome: um(membro.leads)?.nome ?? '' })), grupoId, filtro, busca), [op.membros, grupoId, filtro, busca])
 
-  const soLeads = useMemo(() => {
-    const whatsapps = new Set(op.membros.map((membro) => um(membro.leads)?.whatsapp).filter((valor): valor is string => Boolean(valor)))
-    return filtrarLeadsSemCota(op.leads, whatsapps, busca)
-  }, [op.membros, op.leads, busca])
-
-  async function baixar(tipo: 'leads' | 'integrantes') {
-    setBaixando(tipo)
+  async function baixar() {
+    setBaixando(true)
     setAviso(null)
-    const resposta = await op.baixarCsv({ tipo, grupoId, filtro, busca })
-    setBaixando(null)
+    const resposta = await op.baixarCsv({ tipo: 'integrantes', grupoId, filtro, busca })
+    setBaixando(false)
     if (resposta.erro) setAviso(resposta.erro)
+  }
+
+  async function cancelarReserva() {
+    if (!cancelando) return
+    setOcupado(true)
+    const resposta = await op.chamar('/api/operador/grupos', { acao: 'cancelar_reserva', membroId: cancelando.id, motivo })
+    setOcupado(false)
+    if (resposta.erro) { setFalha(resposta.erro); return }
+    setAviso(`Reserva de ${um(cancelando.leads)?.nome ?? 'integrante'} cancelada. A vaga voltou para o grupo.`)
+    setCancelando(null)
   }
 
   return (
     <div className="space-y-4">
-    <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
-      <CardHeader className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle className="font-serif text-[24px] font-normal">Membros e leads</CardTitle>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={baixando != null || !grupoId} onClick={() => void baixar('integrantes')}>{baixando === 'integrantes' ? 'Baixando…' : 'Baixar integrantes'}</Button>
-            <Button type="button" size="sm" variant="outline" disabled={baixando != null} onClick={() => void baixar('leads')}>{baixando === 'leads' ? 'Baixando…' : 'Baixar leads'}</Button>
+      <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
+        <CardHeader className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle className="font-serif text-[24px] font-normal">Integrantes</CardTitle>
+            <Button type="button" size="sm" variant="outline" disabled={baixando} onClick={() => void baixar()}>{baixando ? 'Baixando…' : 'Baixar planilha'}</Button>
           </div>
-        </div>
-        <p className="text-sm text-[#6B5560]">A planilha de integrantes usa este grupo, a busca e o filtro. No filtro Leads, ela traz as integrantes do grupo que a busca encontrar, sem filtrar a situação. A de leads usa a busca e só quem ainda não tem cota.</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
-          {FILTROS.map((f) => (
-            <Button key={f.id} size="sm" variant={filtro === f.id ? 'default' : 'outline'} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.rotulo}</Button>
-          ))}
-        </div>
-        <Input aria-label="Buscar por nome" name="busca" autoComplete="off" className="h-11 text-base" maxLength={80} placeholder="Buscar por nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        {aviso && <p role="alert" className="text-sm text-[#A52751]">{aviso}</p>}
-      </CardHeader>
-      <CardContent>
-        {filtro === 'leads' ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
+            {FILTROS.map((f) => (
+              <Button key={f.id} size="sm" variant={filtro === f.id ? 'default' : 'outline'} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.rotulo}</Button>
+            ))}
+          </div>
+          <Input aria-label="Buscar por nome" name="busca" type="search" autoComplete="off" className="h-11 text-base" maxLength={80} placeholder="Buscar por nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          {aviso && <p role="status" className="rounded-xl bg-[#F7F2EF] p-3 text-[15px]">{aviso}</p>}
+        </CardHeader>
+        <CardContent>
           <ul className="divide-y divide-[#E4D9D3]">
-            {soLeads.length === 0 && <li className="py-3 text-sm text-[#6B5560]">Nenhum lead sem cota.</li>}
-            {soLeads.map((l) => {
-              const link = linkWhatsapp(l.whatsapp, `Oi, ${l.nome.split(' ')[0]}! Aqui é a Giulia, do Clube Uniquas.`)
-              return (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div>
-                    <p className="font-medium">{l.nome}</p>
-                    <p className="text-sm text-[#6B5560]">Entrou em {formatarData(l.created_at)}{l.plano_interesse ? ` · interesse: ${l.plano_interesse}` : ''}</p>
-                  </div>
-                  {link && <Button asChild size="sm" variant="outline"><a href={link} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <ul className="divide-y divide-[#E4D9D3]">
-            {linhas.length === 0 && <li className="py-3 text-sm text-[#6B5560]">Ninguém nesse filtro.</li>}
+            {linhas.length === 0 && <li className="py-3 text-[15px] text-[#6B5560]">Ninguém nesse filtro.</li>}
             {linhas.map((m) => {
               const sorteada = sorteadaDaLinha(m.status, m.data_contemplacao)
-              const s = { texto: rotuloSituacao(m.status, m.em_dia, sorteada), variante: variante(m.status, m.em_dia, sorteada) }
               const lead = um(m.leads)
-              const link = linkWhatsapp(lead?.whatsapp, `Oi, ${(lead?.nome ?? '').split(' ')[0]}! Aqui é a Giulia, do Clube Uniquas.`)
+              const nome = lead?.nome ?? '—'
+              const link = linkWhatsapp(lead?.whatsapp, saudacao(lead?.nome))
               return (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div>
-                    <p className="font-medium">{lead?.nome ?? '—'} <span className="text-[#6B5560]">· cota {m.cota ?? '—'}</span></p>
-                    <p className="text-sm text-[#6B5560]">{um(m.planos)?.nome ?? '—'}{m.data_contemplacao ? ` · sorteada em ${formatarData(m.data_contemplacao)}` : ''}</p>
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="break-words font-medium">{nome}{m.cota != null && <span className="text-[#6B5560]"> · nº {numeroDaVaga(m.cota)}</span>}</p>
+                    <p className="text-sm text-[#6B5560]">{um(m.planos)?.nome ?? '—'}{m.data_contemplacao ? ` · sorteada em ${formatarData(m.data_contemplacao.slice(0, 10))}` : ''}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={s.variante}>{s.texto}</Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={variante(m.status, m.mensalidade, sorteada)}>{rotuloSituacao(m.status, m.mensalidade, sorteada)}</Badge>
                     {link && <Button asChild size="sm" variant="outline"><a href={link} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+                    {vagaReservada(m.status) && (
+                      <Button type="button" size="sm" variant="outline" aria-label={`Cancelar a reserva de ${nome}`} onClick={() => { setMotivo(''); setFalha(null); setCancelando(m) }}>Cancelar reserva</Button>
+                    )}
                   </div>
                 </li>
               )
             })}
           </ul>
-        )}
-      </CardContent>
-    </Card>
-    {grupoId && <Creditos op={op} grupoId={grupoId} />}
+        </CardContent>
+      </Card>
+
+      <Creditos op={op} grupoId={grupoId} />
+
+      <Dialog open={cancelando != null} onOpenChange={(aberto) => !aberto && setCancelando(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancelar a reserva de {um(cancelando?.leads)?.nome}</DialogTitle>
+            <DialogDescription>A vaga volta para o grupo e outra pessoa pode entrar. Ninguém foi cobrado. Ela não consegue reservar de novo sozinha pelo site.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="motivo-cancelamento">Motivo</Label>
+            <Textarea id="motivo-cancelamento" value={motivo} onChange={(evento) => setMotivo(evento.target.value)} />
+          </div>
+          {falha && <p role="alert" className="text-sm text-[#A52751]">{falha}</p>}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setCancelando(null)}>Voltar</Button>
+            <Button type="button" disabled={ocupado || motivo.trim().length < 5} onClick={() => void cancelarReserva()}>Cancelar reserva</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

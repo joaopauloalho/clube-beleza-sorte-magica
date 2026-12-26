@@ -1,9 +1,9 @@
 /**
  * Calendário de sorteios de um grupo de qualquer tamanho.
  *
- * O padrão espalha o grupo por igual nos meses 1 a 11. As sobras vão para os meses 4, 8, 2, 6, 10 e
- * assim por diante. Para 24 pessoas isso dá exatamente o que o site publica: 2 por mês e 3 nos meses
- * 4 e 8. O mês 12 nunca tem sorteio: é a última mensalidade.
+ * O padrão espalha o grupo por igual nos meses 1 a 11. As sobras vão para os meses 4, 8, 2, 6, 10, 1 e
+ * assim por diante. Com as 50 vagas do lançamento isso dá 5,5,4,5,4,5,4,5,4,5,4. O mês 12 nunca tem
+ * sorteio: é a última mensalidade.
  *
  * A Giulia pode mudar a quantidade de um mês que ainda não foi sorteado. O resto do calendário é
  * refeito para que todas as pessoas do grupo continuem sendo sorteadas até o mês 11.
@@ -24,6 +24,10 @@ function espalhar(restante: number, aPartirDoMes: number): number[] {
   const meses = Array.from({ length: MESES_DO_CALENDARIO }, () => 0)
   const quantidadeDeMeses = ULTIMO_MES_COM_SORTEIO - aPartirDoMes + 1
   if (restante <= 0 || quantidadeDeMeses <= 0) return meses
+  if (restante < quantidadeDeMeses) {
+    // Menos pessoas do que meses: uma por mês desde já. Um mês vazio no meio pararia os sorteios.
+    return meses.map((_, indice) => (indice >= aPartirDoMes - 1 && indice < aPartirDoMes - 1 + restante ? 1 : 0))
+  }
   const base = Math.floor(restante / quantidadeDeMeses)
   const extras = restante % quantidadeDeMeses
   for (let mes = aPartirDoMes; mes <= ULTIMO_MES_COM_SORTEIO; mes += 1) meses[mes - 1] = base
@@ -59,6 +63,7 @@ export function editarMes(calendario: readonly number[], edicao: EdicaoDeMes): n
 
   const concorrem = tamanho - somar(calendario.slice(0, mes - 1))
   if (quantidade > concorrem) throw new Error(`Neste mês só concorrem ${concorrem} pessoas.`)
+  if (quantidade === 0 && concorrem > 0) throw new Error('Sorteie pelo menos 1 pessoa por mês enquanto houver quem concorra.')
   const restante = concorrem - quantidade
   if (mes === ULTIMO_MES_COM_SORTEIO && restante > 0) {
     throw new Error('No mês 11 todas as pessoas que sobraram precisam ser sorteadas.')

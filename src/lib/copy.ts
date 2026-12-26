@@ -1,3 +1,4 @@
+import { DIA_SORTEIO } from './ciclo.js'
 import { formatarReais } from './format.js'
 
 /**
@@ -5,71 +6,81 @@ import { formatarReais } from './format.js'
  * Nas telas públicas e na área da integrante, o assunto fica de fora até a decisão.
  */
 export const A_DEFINIR = {
-  regulamento: '[A DEFINIR: regulamento]',
   cancelamento: '[A DEFINIR: política de cancelamento]',
-  creditoSomaDesconto:
-    '[A DEFINIR: o crédito soma com o desconto de membro ou é usado a preço de tabela?]',
-  creditoEtapas: '[A DEFINIR: o crédito é liberado de uma vez ou em etapas?]',
-  validadeCredito: '[A DEFINIR: validade do crédito]',
-  servicos: '[A DEFINIR: serviços elegíveis]',
   listaServicos: '[A DEFINIR: lista de serviços]',
   gatewayCnpj: '[A DEFINIR: gateway e exigência de tempo mínimo de CNPJ para Pix Automático]',
   pixLiberacao: '[A DEFINIR: liberação do Pix Automático na AbacatePay]',
-  whatsapp: '[A DEFINIR: política de mensagens no WhatsApp]',
-  vinculoLead: '[A DEFINIR: vínculo de leads já existentes com a conta do membro]',
-  atraso: '[A DEFINIR: regras de atraso no pagamento]',
 } as const
 
-/** Nome visível do clube. Os planos no banco continuam Beleza Essencial, Radiante e Suprema. */
+/** Nome visível do clube. Os planos no banco continuam Beleza Radiante e Beleza Suprema. */
 export const NOME_DO_CLUBE = 'Clube Uniquas'
-export const WORDMARK = 'UNIQUAS'
+export const TITULO_DO_SITE = `${NOME_DO_CLUBE} | Clube de beleza em Londrina`
 export const TAGLINE = 'Únicas, mas juntas.'
-export const LINHA_DE_APOIO = 'Mais que um clube. Um movimento de mulheres que escolhem cuidar de si.'
+export const LINHA_DE_APOIO =
+  'O clube de beleza da clínica da Giulia Assis, em Londrina. Você paga por mês, participa dos sorteios e, quando é sorteada, recebe crédito para fazer procedimentos na clínica.'
 
 export const PIX_NAO_LIBERADO = 'O Pix Automático ainda não está liberado.'
 
 export const REGRA_SORTEIO =
-  '24 pessoas por grupo · 2 sorteadas todo mês · 3 nos meses 4 e 8 · todas sorteadas até o mês 11'
+  'Até 50 pessoas no grupo. Com o grupo cheio, são 4 ou 5 sorteadas por mês, e todas as que estão em dia são sorteadas até o mês 11.'
 
-/** Os dois textos de aceite são gravados pelo banco (texto_consentimento). Mudou aqui, precisa de migration nova. */
-export const TEXTO_REGULAMENTO =
-  `Aceito as regras publicadas do ${NOME_DO_CLUBE}: grupo fechado de 24 pessoas no mesmo plano; cobrança somente por Pix Automático e somente quando o grupo completar 24 pessoas; todo mês 2 integrantes em dia são sorteadas; nos meses 4 e 8 há um sorteio extra, com 3 sorteadas, só entre quem está em dia; quem já foi sorteada não concorre de novo; quem para de pagar sai do sorteio; todas as integrantes em dia são sorteadas até o mês 11.`
-
+/** Os textos de aceite são gravados pelo banco (texto_consentimento). Mudou aqui, precisa de migration nova. */
 export const TEXTO_OPTIN_WHATSAPP =
   `Aceito receber mensagens de WhatsApp sobre a minha participação no ${NOME_DO_CLUBE}. Este aceite é opcional e separado do regulamento.`
 
-export const CTA_LISTA = 'Quero entrar na lista'
+export const TEXTO_OPTIN_LISTA =
+  `Quero receber no WhatsApp o aviso de abertura das vagas e as novidades do ${NOME_DO_CLUBE}. Posso sair da lista quando quiser, é só pedir por mensagem.`
+
+export const CTA_LISTA = 'Entrar na lista'
+export const CTA_VAGA = 'Reservar minha vaga'
 export const CTA_PLANOS = 'Ver os planos'
 
 export const LINHA_SORTEIO =
   'É por sorteio, conforme o regulamento. O crédito só existe se você for sorteada.'
 
 export const LINHA_CHANCE =
-  'Cada mês, a chance de quem paga em dia e ainda não foi sorteada aumenta. Quem para de pagar sai do sorteio.'
+  'A cada mês, a chance de quem paga em dia e ainda não foi sorteada aumenta. Com a mensalidade em atraso, ela fica fora do sorteio até regularizar.'
 
 /** Mensalidade e crédito vêm do plano. A frase não fixa um segundo par de números. */
 export function imaginePrimeiraMensalidade(mensalidade: number, credito: number): string {
-  return `Imagine pagar ${formatarReais(mensalidade)} na primeira mensalidade e poder ser sorteada no primeiro sorteio do grupo, com ${formatarReais(credito)} em crédito na clínica.`
+  return `Imagine pagar ${formatarReais(mensalidade)} na primeira mensalidade e poder ser sorteada já no primeiro sorteio, com ${formatarReais(credito)} em crédito na clínica.`
 }
 
-export const PROMESSA_CURTA =
-  'A primeira mensalidade só acontece quando o grupo de 24 fecha. Antes disso, ninguém paga.'
+export const PROMESSA_LISTA = 'Quem está na lista é avisada primeiro, no WhatsApp. Entrar não tem custo e não reserva vaga.'
+
+export const PROMESSA_CURTA = 'Reservar a vaga não gera cobrança. A primeira mensalidade só vem quando o grupo começa.'
 
 export const PASSOS = [
   {
-    titulo: '1. Escolha o plano',
-    descricao: 'Entre na lista ou reserve uma cota com os seus dados. Ninguém é cobrado neste passo.',
+    titulo: 'Entre',
+    descricao: 'Escolha o plano e reserve a vaga. Nada é cobrado neste passo.',
   },
   {
-    titulo: '2. O grupo fecha com 24',
-    descricao: 'As 24 pessoas ficam no mesmo plano. A vaga só existe dentro desse grupo.',
+    titulo: 'O grupo começa',
+    descricao: 'São até 50 vagas, com Radiante e Suprema juntos. A partir de 12 pessoas, a clínica marca a data de início e avisa todo mundo.',
   },
   {
-    titulo: '3. Pix Automático',
-    descricao: 'A autorização de cobrança só é criada quando o grupo completa 24 pessoas.',
+    titulo: 'Pague por mês',
+    descricao: 'São 12 mensalidades, sempre no dia 5. Com a primeira paga, você já marca o procedimento de entrada.',
   },
   {
-    titulo: '4. Sorteio mensal',
-    descricao: 'Todo mês, 2 pessoas em dia podem ser sorteadas. Nos meses 4 e 8 são 3, só entre quem está em dia. Quem está em dia é sorteada até o mês 11.',
+    titulo: 'Participe do sorteio',
+    descricao: `Todo dia ${DIA_SORTEIO}, do mês 1 ao mês 11. Quem está em dia pode ser sorteada, e todas as que estão em dia são sorteadas até o mês 11.`,
+  },
+] as const
+
+/** Como o crédito é usado, em linguagem de conversa. A regra completa está no regulamento. */
+export const REGRAS_DO_CREDITO = [
+  {
+    titulo: 'Logo após o sorteio',
+    descricao: 'Você faz um procedimento, em até 60 dias.',
+  },
+  {
+    titulo: 'Com a 6ª mensalidade paga',
+    descricao: 'O restante do crédito abre e vale por 60 dias.',
+  },
+  {
+    titulo: 'Até o mês 12',
+    descricao: 'O ano do clube fecha junto com o seu crédito. Nada passa do último dia do mês 12.',
   },
 ] as const

@@ -1,27 +1,21 @@
 import { PIX_NAO_LIBERADO } from '../../src/lib/copy.js'
-import { GROUP_SIZE } from '../../src/lib/plans.js'
 
 export interface DecisaoCobranca {
   cobrar: boolean
-  motivo: 'grupo_incompleto' | 'pix_nao_liberado' | 'liberado'
+  motivo: 'grupo_nao_iniciado' | 'pix_nao_liberado' | 'liberado'
   aviso: string | null
 }
 
 /**
- * A AbacatePay só é chamada com a flag ligada e o grupo em 24.
+ * A AbacatePay só é chamada com a flag ligada e o grupo já iniciado pelo operador.
  * Flag ausente ou diferente de "true" conta como desligada.
  */
-export function decidirCobranca(input: {
-  vagas: number
-  total?: number
-  pixAutomaticoLigado: boolean
-}): DecisaoCobranca {
-  const total = input.total ?? GROUP_SIZE
-  if (input.vagas < total) {
+export function decidirCobranca(input: { grupoIniciado: boolean; pixAutomaticoLigado: boolean }): DecisaoCobranca {
+  if (!input.grupoIniciado) {
     return {
       cobrar: false,
-      motivo: 'grupo_incompleto',
-      aviso: `O grupo está em ${input.vagas} de ${total}. Ninguém é cobrado antes de completar ${total}.`,
+      motivo: 'grupo_nao_iniciado',
+      aviso: 'Ninguém é cobrado antes de o grupo começar. A clínica avisa a data.',
     }
   }
   if (!input.pixAutomaticoLigado) {
@@ -42,6 +36,11 @@ export interface ProdutoAssinaturaInput {
   externalId: string
   nome: string
   precoCentavos: number
+}
+
+/** O preço faz parte do identificador: valor novo é produto novo, e o antigo nunca é reaproveitado. */
+export function idDoProduto(slug: string, mensalidade: number): string {
+  return `clube-uniquas-${slug}-mensal-${mensalidade}`
 }
 
 /** Produto mensal, sem trialDays. Cupom não entra em Pix. */

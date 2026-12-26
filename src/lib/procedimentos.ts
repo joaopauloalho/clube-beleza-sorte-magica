@@ -1,5 +1,5 @@
 import { formatarReais } from './format.js'
-import { bonusEmServicos, PLANS } from './plans.js'
+import { bonusEmServicos, type PlanSlug } from './plans.js'
 
 /**
  * Tabela de referência enviada pelo João. Os preços de cada plano são os valores
@@ -10,10 +10,7 @@ import { bonusEmServicos, PLANS } from './plans.js'
 export interface Procedimento {
   id: string
   nome: string
-  /** Rótulo da tabela curta, quando difere do nome do grupo. */
-  nomeCurto?: string
   tabela: number
-  essencial: number
   radiante: number
   suprema: number
 }
@@ -25,22 +22,22 @@ export interface GrupoProcedimentos {
 }
 
 const injetaveis: readonly Procedimento[] = [
-  { id: 'toxina-1-area', nome: 'Toxina 1 área', tabela: 399, essencial: 359, radiante: 339, suprema: 319 },
-  { id: 'preenchimento', nome: 'Preenchimento', tabela: 1097, essencial: 987, radiante: 932, suprema: 878 },
-  { id: 'toxina-botulinica', nome: 'Botox feminino', tabela: 1249, essencial: 1124, radiante: 1062, suprema: 999 },
-  { id: 'toxina-masculina', nome: 'Botox masculino', tabela: 1349, essencial: 1214, radiante: 1147, suprema: 1079 },
-  { id: 'toxina-full-face', nome: 'Toxina full face', tabela: 1700, essencial: 1530, radiante: 1445, suprema: 1360 },
-  { id: 'bioestimulador', nome: 'Bioestimulador', tabela: 1800, essencial: 1620, radiante: 1530, suprema: 1440 },
+  { id: 'toxina-1-area', nome: 'Toxina 1 área', tabela: 399, radiante: 339, suprema: 319 },
+  { id: 'preenchimento', nome: 'Preenchimento', tabela: 1097, radiante: 932, suprema: 878 },
+  { id: 'toxina-botulinica', nome: 'Botox feminino', tabela: 1249, radiante: 1062, suprema: 999 },
+  { id: 'toxina-masculina', nome: 'Botox masculino', tabela: 1349, radiante: 1147, suprema: 1079 },
+  { id: 'toxina-full-face', nome: 'Toxina full face', tabela: 1700, radiante: 1445, suprema: 1360 },
+  { id: 'bioestimulador', nome: 'Bioestimulador', tabela: 1800, radiante: 1530, suprema: 1440 },
 ]
 
 const avulsos: readonly Procedimento[] = [
-  { id: 'limpeza', nome: 'Limpeza de pele', tabela: 220, essencial: 198, radiante: 187, suprema: 176 },
-  { id: 'peeling', nome: 'Peeling', tabela: 249, essencial: 224, radiante: 212, suprema: 199 },
-  { id: 'mmp', nome: 'Microagulhamento', tabela: 349, essencial: 314, radiante: 297, suprema: 279 },
-  { id: 'protocolo-noiva', nome: 'Protocolo noiva', tabela: 449, essencial: 404, radiante: 382, suprema: 359 },
-  { id: 'mmp-pdrn', nome: 'Microagulhamento com PDRN', tabela: 449, essencial: 404, radiante: 382, suprema: 359 },
-  { id: 'mmp-peeling', nome: 'Microagulhamento + Peeling', tabela: 450, essencial: 405, radiante: 383, suprema: 360 },
-  { id: 'skinbooster', nome: 'Skinbooster', tabela: 499, essencial: 449, radiante: 424, suprema: 399 },
+  { id: 'limpeza', nome: 'Limpeza de pele', tabela: 220, radiante: 187, suprema: 176 },
+  { id: 'peeling', nome: 'Peeling', tabela: 249, radiante: 212, suprema: 199 },
+  { id: 'mmp', nome: 'Microagulhamento', tabela: 349, radiante: 297, suprema: 279 },
+  { id: 'protocolo-noiva', nome: 'Protocolo noiva', tabela: 449, radiante: 382, suprema: 359 },
+  { id: 'mmp-pdrn', nome: 'Microagulhamento com PDRN', tabela: 449, radiante: 382, suprema: 359 },
+  { id: 'mmp-peeling', nome: 'Microagulhamento + Peeling', tabela: 450, radiante: 383, suprema: 360 },
+  { id: 'skinbooster', nome: 'Skinbooster', tabela: 499, radiante: 424, suprema: 399 },
 ]
 
 export const GRUPOS_PROCEDIMENTOS: readonly GrupoProcedimentos[] = [
@@ -67,13 +64,10 @@ export function procedimentoPorId(id: string): Procedimento {
 }
 
 export function procedimentosEmDestaque(): Procedimento[] {
-  return DESTAQUE_IDS.map((id) => {
-    const item = procedimentoPorId(id)
-    return item.nomeCurto ? { ...item, nome: item.nomeCurto } : item
-  })
+  return DESTAQUE_IDS.map(procedimentoPorId)
 }
 
-export function precoNoPlano(item: Procedimento, slug: 'essencial' | 'radiante' | 'suprema'): number {
+export function precoNoPlano(item: Procedimento, slug: PlanSlug): number {
   return item[slug]
 }
 
@@ -87,108 +81,52 @@ export function fraseEconomia(tabela: number, preco: number): string | null {
   return `você economiza ${formatarReais(valor)}`
 }
 
-const GANHO_AO_ASSINAR = {
-  essencial: 'limpeza',
-  radiante: 'peeling',
+/** Procedimento feito na entrada, com a primeira mensalidade paga. */
+const PROCEDIMENTO_DE_ENTRADA: Record<PlanSlug, string> = {
   suprema: 'mmp',
-} as const
+  radiante: 'peeling',
+}
 
-const inteiro = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+/** Combinação que cabe no crédito de cada plano, pelo preço de membro. O teste confere a soma. */
+const EXEMPLO_DO_CREDITO: Record<PlanSlug, readonly string[]> = {
+  suprema: ['toxina-botulinica', 'preenchimento', 'mmp', 'peeling'],
+  radiante: ['toxina-botulinica', 'peeling', 'limpeza'],
+}
 
 export interface OfertaPlano {
-  slug: 'essencial' | 'radiante' | 'suprema'
-  nome: string
-  pagaMes: number
+  slug: PlanSlug
   pagaAno: number
-  ganhoNome: string
-  ganhoTabela: number
+  entradaNome: string
+  entradaTabela: number
   credito: number
   bonus: number
-  /** Procedimento da assinatura + crédito. O bônus já está dentro do crédito. */
-  soma: number
-  /** "quase R$ 2.000" ou "mais de R$ 2.000" quando a soma fica perto de um milhar redondo. */
-  aproximado: string | null
-  desconto: number
 }
 
-export function aproximarMilhar(soma: number): string | null {
-  const milhar = Math.round(soma / 1000) * 1000
-  if (milhar === 0 || soma === milhar || Math.abs(soma - milhar) > 60) return null
-  return `${soma > milhar ? 'mais de' : 'quase'} ${inteiro.format(milhar)}`
-}
-
-/** Ganho na assinatura e crédito do sorteio, sem somar o bônus de novo. */
-export function ofertaDoPlano(plano: {
-  slug: string
-  nomeCurto?: string
-  mensalidade: number
-  total12: number
-  credito: number
-  desconto: number
-}): OfertaPlano {
-  const slug = plano.slug as OfertaPlano['slug']
-  const ganho = procedimentoPorId(GANHO_AO_ASSINAR[slug])
-  const bonus = bonusEmServicos(plano.credito, plano.total12)
-  const soma = plano.credito + ganho.tabela
+export function ofertaDoPlano(plano: { slug: PlanSlug; total12: number; credito: number }): OfertaPlano {
+  const entrada = procedimentoPorId(PROCEDIMENTO_DE_ENTRADA[plano.slug])
   return {
-    slug,
-    nome: plano.nomeCurto ?? slug,
-    pagaMes: plano.mensalidade,
+    slug: plano.slug,
     pagaAno: plano.total12,
-    ganhoNome: ganho.nome,
-    ganhoTabela: ganho.tabela,
+    entradaNome: entrada.nome,
+    entradaTabela: entrada.tabela,
     credito: plano.credito,
-    bonus,
-    soma,
-    aproximado: aproximarMilhar(soma),
-    desconto: plano.desconto,
+    bonus: bonusEmServicos(plano.credito, plano.total12),
   }
 }
 
-export function fraseDoHero(oferta: OfertaPlano): string {
-  return `Assine o ${oferta.nome} e ganhe uma ${oferta.ganhoNome.toLowerCase()} de ${inteiro.format(oferta.ganhoTabela)} na hora.`
+export interface ExemploDoCredito {
+  itens: { id: string; nome: string; preco: number }[]
+  /** Soma pelo preço de membro: é o que sai do crédito. */
+  total: number
+  /** A mesma lista pelo preço de tabela. */
+  totalNaTabela: number
 }
 
-/** Um ano ilustrativo no Suprema. O que o crédito não cobre entra como pagamento à parte. */
-export function exemploAnoSuprema() {
-  const plano = PLANS.find((item) => item.slug === 'suprema')
-  if (!plano) throw new Error('Plano Suprema ausente')
-  const micro = procedimentoPorId('mmp')
-  const peeling = procedimentoPorId('peeling')
-  const botox = procedimentoPorId('toxina-botulinica')
-  const preenchimento = procedimentoPorId('preenchimento')
-  const limpeza = procedimentoPorId('limpeza')
-  const bio = procedimentoPorId('bioestimulador')
-  const usoCredito = botox.suprema + preenchimento.suprema
-  const completa = usoCredito - plano.credito
-  const aParte = peeling.suprema + completa + limpeza.suprema + bio.suprema
-  const investiu = plano.mensalidade * 12 + aParte
-  const recebeu = micro.tabela + peeling.tabela + botox.tabela + preenchimento.tabela + limpeza.tabela + bio.tabela
+export function exemploDoCredito(slug: PlanSlug): ExemploDoCredito {
+  const itens = EXEMPLO_DO_CREDITO[slug].map(procedimentoPorId)
   return {
-    mensalidade: plano.mensalidade,
-    credito: plano.credito,
-    micro,
-    peeling,
-    botox,
-    preenchimento,
-    limpeza,
-    bio,
-    usoCredito,
-    completa,
-    investiu,
-    recebeu,
-    economizou: recebeu - investiu,
+    itens: itens.map((item) => ({ id: item.id, nome: item.nome, preco: precoNoPlano(item, slug) })),
+    total: itens.reduce((soma, item) => soma + precoNoPlano(item, slug), 0),
+    totalNaTabela: itens.reduce((soma, item) => soma + item.tabela, 0),
   }
-}
-
-/**
- * O bônus da Suprema, já calculado, comparado com a toxina botulínica.
- * "Metade" só entra quando o bônus cobre de fato cerca de metade do preço de membro.
- */
-export function fraseBonusSuprema(bonus: number): string {
-  const toxina = procedimentoPorId('toxina-botulinica')
-  const metade = toxina.suprema / 2
-  const cobreMetade = metade > 0 && Math.abs(bonus - metade) / metade <= 0.02
-  const relacao = cobreMetade ? `cobre metade de um ${toxina.nome}` : `entra num ${toxina.nome}`
-  return `O bônus de +${formatarReais(bonus)} ${relacao}, que custa ${formatarReais(toxina.suprema)} para quem é Suprema (${formatarReais(toxina.tabela)} na tabela).`
 }
