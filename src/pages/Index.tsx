@@ -59,7 +59,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-[#F7F2EF] text-[#2A1420]">
-      <SiteHeader convite="computador" />
+      <SiteHeader />
       <main id="conteudo">
         <section className="px-4 pb-6 pt-4 sm:px-[22px] md:pt-6">
           <div className="mx-auto grid max-w-[1120px] gap-4 lg:grid-cols-2">

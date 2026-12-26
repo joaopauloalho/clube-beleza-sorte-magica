@@ -82,7 +82,7 @@ export function Grupos({ op, onAbrirCalendario }: { op: Operador; onAbrirCalenda
   return (
     <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle className="font-serif text-[24px] font-normal">Grupos</CardTitle>
+        <CardTitle className="font-display text-[24px] font-normal">Grupos</CardTitle>
         {!comVagas && <Button type="button" onClick={() => { setAviso(null); setNome(`Grupo ${op.grupos.length + 1}`); setCriando(true) }}>Abrir vagas</Button>}
       </CardHeader>
       <CardContent className="space-y-3">
@@ -104,7 +104,7 @@ export function Grupos({ op, onAbrirCalendario }: { op: Operador; onAbrirCalenda
               <li key={grupo.id} className="space-y-3 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="break-words font-serif text-[28px] leading-tight">{grupo.nome}</p>
+                    <p className="break-words font-display text-[28px] leading-tight">{grupo.nome}</p>
                     <p className="mt-2 text-sm text-[#6B5560]">
                       {comecou ? `${integrantes.length} integrantes` : `${integrantes.length} de ${total} vagas`}
                       {integrantes.length > 0 && ` · ${porPlano(integrantes)}`} · {rotuloMesDoCiclo(grupo.ultimo_mes_sorteado, grupo.cobranca_iniciada_em)}

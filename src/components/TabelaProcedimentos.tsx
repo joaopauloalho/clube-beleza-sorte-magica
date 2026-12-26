@@ -7,6 +7,12 @@ const TOM = {
   suprema: { fundo: 'bg-[#F2C9D6]/45', economia: 'text-[#8B1F44]' },
 } as const
 
+/** No celular os centavos zerados saem: com eles, dois preços acima de R$ 1.000 não cabem lado a lado. */
+function Preco({ valor }: { valor: number }) {
+  const [reais, centavos] = formatarReais(valor).split(',')
+  return <>{reais}<span className={centavos === '00' ? 'hidden sm:inline' : undefined}>,{centavos}</span></>
+}
+
 /** Preço de tabela e preço de membro. A mesma tabela serve no celular, sem rolagem para o lado. */
 export function TabelaProcedimentos({ planos }: { planos: readonly PlanoPublico[] }) {
   // Do desconto menor para o maior: o preço cai da esquerda para a direita.
@@ -18,29 +24,29 @@ export function TabelaProcedimentos({ planos }: { planos: readonly PlanoPublico[
         <caption className="sr-only">Preço de tabela e preço de membro em cada plano</caption>
         <colgroup>
           <col />
-          {colunas.map((plano) => <col key={plano.slug} className="w-[29%] sm:w-[26%]" />)}
+          {colunas.map((plano) => <col key={plano.slug} className="w-[26%]" />)}
         </colgroup>
         <thead className="text-[15px] text-[#6B5560]">
           <tr>
-            <th scope="col" className="py-4 pl-4 pr-2 font-medium sm:pl-6">Procedimento</th>
+            <th scope="col" className="py-4 pl-4 pr-1 font-medium sm:pl-6 sm:pr-2">Procedimento</th>
             {colunas.map((plano) => (
-              <th key={plano.slug} scope="col" className={`px-2 py-4 text-right font-medium text-[#6E1736] sm:px-6 ${TOM[plano.slug].fundo}`}>{plano.nomeCurto}</th>
+              <th key={plano.slug} scope="col" className={`py-4 pr-2 text-right font-medium text-[#6E1736] sm:px-6 ${TOM[plano.slug].fundo}`}>{plano.nomeCurto}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {procedimentosEmDestaque().map((item) => (
             <tr key={item.id} className="border-t border-[#E4D9D3] align-top">
-              <th scope="row" className="py-3.5 pl-4 pr-2 font-normal sm:pl-6">
-                <span className="block hyphens-auto break-words text-[16px] font-medium leading-snug">{item.nome}</span>
-                <span className="mt-0.5 block text-[14px] leading-snug text-[#6B5560]">Tabela: <span className="whitespace-nowrap tabular-nums">{formatarReais(item.tabela)}</span></span>
+              <th scope="row" className="py-3.5 pl-4 pr-1 font-normal sm:pl-6 sm:pr-2">
+                <span className="block hyphens-auto break-words text-[15px] font-medium leading-snug sm:text-[16px]">{item.nome}</span>
+                <span className="mt-0.5 block text-[14px] leading-snug text-[#6B5560]">Tabela: <span className="whitespace-nowrap tabular-nums"><Preco valor={item.tabela} /></span></span>
               </th>
               {colunas.map((plano) => {
                 const preco = precoNoPlano(item, plano.slug)
                 const economia = fraseEconomia(item.tabela, preco)
                 return (
-                  <td key={plano.slug} className={`px-2 py-3.5 text-right sm:px-6 ${TOM[plano.slug].fundo}`}>
-                    <span className="whitespace-nowrap text-[15px] font-medium tabular-nums sm:text-[17px]">{formatarReais(preco)}</span>
+                  <td key={plano.slug} className={`py-3.5 pr-2 text-right sm:px-6 ${TOM[plano.slug].fundo}`}>
+                    <span className="whitespace-nowrap text-[15px] font-medium tabular-nums sm:text-[17px]"><Preco valor={preco} /></span>
                     {economia && <span className={`mt-0.5 hidden text-[14px] leading-snug sm:block ${TOM[plano.slug].economia}`}>{economia}</span>}
                   </td>
                 )

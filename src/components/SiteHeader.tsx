@@ -6,8 +6,8 @@ import { useAdesaoAberta } from '@/lib/use-adesao-aberta'
 
 const link = 'inline-flex h-11 items-center rounded-sm text-[15px] text-[#F7F2EF]/85 hover:text-[#F7F2EF] hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70'
 
-/** `convite`: onde o botão de entrar aparece no topo. Nas páginas que já têm o próprio botão, ele some. */
-export function SiteHeader({ convite = 'sempre' }: { convite?: 'sempre' | 'computador' | 'nunca' }) {
+/** O botão do convite só entra no topo do computador: no celular ele não cabe ao lado do Entrar. `nunca`: a página já é o convite. */
+export function SiteHeader({ convite = 'computador' }: { convite?: 'computador' | 'nunca' }) {
   const { user, isOperator, signOut } = useAuth()
   const aberta = useAdesaoAberta() === 'aberta'
 
@@ -33,7 +33,7 @@ export function SiteHeader({ convite = 'sempre' }: { convite?: 'sempre' | 'compu
               {convite !== 'nunca' && (
                 <Link
                   to={aberta ? '/adesao' : '/lista-espera'}
-                  className={`${convite === 'computador' ? 'hidden sm:inline-flex' : 'inline-flex'} h-11 items-center rounded-full bg-[#A52751] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#8B1F44] hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+                  className="hidden h-11 items-center rounded-full bg-[#A52751] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#8B1F44] hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:inline-flex"
                 >
                   {aberta ? CTA_VAGA : CTA_LISTA}
                 </Link>

@@ -113,7 +113,7 @@ export function Creditos({ op, grupoId }: { op: Operador; grupoId: string }) {
   return (
     <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
       <CardHeader>
-        <CardTitle className="font-serif text-[24px] font-normal">Crédito das sorteadas</CardTitle>
+        <CardTitle className="font-display text-[24px] font-normal">Crédito das sorteadas</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {aviso && <p role={erro ? 'alert' : 'status'} className="rounded-xl bg-[#F7F2EF] p-3 text-[15px]">{aviso}</p>}
@@ -136,7 +136,7 @@ export function Creditos({ op, grupoId }: { op: Operador; grupoId: string }) {
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <p className="break-words font-medium">{nome} <span className="text-[#6B5560]">· nº {numeroDaVaga(membro.cota)}</span></p>
-                    <p className="font-serif text-[32px] leading-none tabular-nums">{formatarReais(saldo / 100)}</p>
+                    <p className="font-display text-[32px] leading-none tabular-nums">{formatarReais(saldo / 100)}</p>
                     <p className="text-sm text-[#6B5560]">de {formatarReais(credito.valor_centavos / 100)} · {plano?.nome ?? '—'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">

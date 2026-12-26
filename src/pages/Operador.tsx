@@ -55,7 +55,7 @@ export default function Operador() {
       <SiteHeader />
       <main id="conteudo" className="mx-auto max-w-[1100px] space-y-5 px-[22px] py-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="font-serif text-[40px] leading-tight">Painel da Giulia</h1>
+          <h1 className="font-display text-[40px] leading-tight">Painel da Giulia</h1>
           {op.grupos.length > 1 && ABAS_DO_GRUPO.includes(aba) && (
             <div>
               <label htmlFor="grupo" className="mb-1 block text-sm text-[#6B5560]">Grupo</label>

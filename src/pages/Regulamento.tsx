@@ -1,16 +1,21 @@
+import { Convite } from '@/components/Convite'
 import { Rodape } from '@/components/Rodape'
 import { SiteHeader } from '@/components/SiteHeader'
 import { TextoDoRegulamento } from '@/components/TextoDoRegulamento'
+import { useAuth } from '@/hooks/use-auth'
 import { useTitulo } from '@/hooks/use-titulo'
 import { formatarData, formatarReais } from '@/lib/format'
 import { CYCLE_MONTHS } from '@/lib/plans'
 import { ofertaDoPlano } from '@/lib/procedimentos'
 import { REGULAMENTO, VERSAO_REGULAMENTO } from '@/lib/regulamento'
+import { useAdesaoAberta } from '@/lib/use-adesao-aberta'
 import { usePlanosPublicos } from '@/lib/use-planos-publicos'
 
 export default function Regulamento() {
   useTitulo('Regulamento')
   const planos = usePlanosPublicos()
+  const { user } = useAuth()
+  const aberta = useAdesaoAberta() === 'aberta'
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F2EF] text-[#2A1420]">
@@ -53,6 +58,7 @@ export default function Regulamento() {
               </div>
             </section>
             <TextoDoRegulamento />
+            {!user && <Convite aberta={aberta} className="mt-10" />}
           </div>
         </div>
       </main>

@@ -62,7 +62,7 @@ export function Membros({ op, grupoId }: { op: Operador; grupoId: string }) {
       <Card className="rounded-2xl border-[#D9CCC5] bg-white shadow-none">
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="font-serif text-[24px] font-normal">Integrantes</CardTitle>
+            <CardTitle className="font-display text-[24px] font-normal">Integrantes</CardTitle>
             <Button type="button" size="sm" variant="outline" disabled={baixando} onClick={() => void baixar()}>{baixando ? 'Baixando…' : 'Baixar planilha'}</Button>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
