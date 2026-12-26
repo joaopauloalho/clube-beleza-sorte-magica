@@ -1,54 +1,116 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { SiteHeader } from '@/components/SiteHeader'
+import { ChevronDown } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Aceite, Campo } from '@/components/Campo'
+import { Carregando } from '@/components/Carregando'
+import { Convite } from '@/components/Convite'
 import { PlanosGrid } from '@/components/PlanosGrid'
-import { LinhaDeCredito } from '@/components/LinhaDeCredito'
+import { Rodape } from '@/components/Rodape'
+import { SiteHeader } from '@/components/SiteHeader'
+import { TextoDoRegulamento } from '@/components/TextoDoRegulamento'
+import { TituloDaEtapa } from '@/components/TituloDaEtapa'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { LINHA_CHANCE, PIX_NAO_LIBERADO, TEXTO_OPTIN_WHATSAPP, TEXTO_REGULAMENTO } from '@/lib/copy'
-import { planosCanonicos, type PlanoPublico } from '@/lib/planos-publicos'
+import { useAuth } from '@/hooks/use-auth'
+import { useTitulo } from '@/hooks/use-titulo'
+import { DIA_PAGAMENTO, DIA_SORTEIO } from '@/lib/ciclo'
+import { CTA_VAGA, LINHA_SORTEIO, PROMESSA_CURTA, PROMESSA_LISTA, TEXTO_OPTIN_WHATSAPP } from '@/lib/copy'
+import { focarPrimeiroErro } from '@/lib/foco'
+import { formatarData, formatarReais } from '@/lib/format'
+import { numeroDaVaga } from '@/lib/operador-resumo'
+import type { PlanoPublico } from '@/lib/planos-publicos'
+import { CYCLE_MONTHS } from '@/lib/plans'
+import { ofertaDoPlano } from '@/lib/procedimentos'
+import { textoDoPlanoEscolhido, VERSAO_REGULAMENTO } from '@/lib/regulamento'
+import { supabase } from '@/lib/supabase'
+import { useAdesaoAberta } from '@/lib/use-adesao-aberta'
 import { usePlanosPublicos } from '@/lib/use-planos-publicos'
-import { supabase, supabaseConfigured } from '@/lib/supabase'
-import { adesaoSchema, maskCPF, maskWhatsApp } from '@/lib/validations'
+import { adesaoSchema, errosPorCampo, maskCPF, maskWhatsApp } from '@/lib/validations'
 
-interface Reserva {
-  membro_id: string
-  cota: number
-  grupo_id: string
-  grupo_nome: string
-  vagas: number
-  total: number
-  completo: boolean
-  status: string
+const LINK = 'inline-flex min-h-11 items-center rounded-sm text-[17px] font-medium text-[#6E1736] underline decoration-[#E58DA8] underline-offset-[6px] hover:decoration-[#6E1736] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1736]'
+const APOIO = 'mt-4 max-w-[38rem] text-pretty text-[18px] leading-relaxed text-[#6B5560]'
+
+const SEM_REDE = 'Não deu para concluir agora. Confira sua internet e tente de novo.'
+
+/** Respostas de reservar_cota que têm um campo para corrigir. */
+const ERROS_DE_CAMPO: Record<string, Record<string, string>> = {
+  nome: { nome: 'Confira o nome.' },
+  cpf: { cpf: 'CPF inválido' },
+  whatsapp: { whatsapp: 'Confira o WhatsApp, com DDD.' },
+  cpf_existente: { cpf: 'Este CPF já tem uma vaga em outra conta. Entre com o e-mail dela ou fale com a clínica.' },
+  whatsapp_existente: { whatsapp: 'Este WhatsApp já tem uma vaga em outra conta. Entre com o e-mail dela ou fale com a clínica.' },
+  regulamento: { aceitouRegulamento: 'É preciso aceitar o regulamento.' },
 }
 
-interface Cobranca {
-  cobranca: boolean
-  motivo: string
-  aviso: string | null
-  checkoutUrl?: string | null
-  brCode?: string | null
-  brCodeBase64?: string | null
+const ERROS_DA_RESERVA: Record<string, string> = {
+  vagas_fechadas: 'As vagas acabaram de fechar. Entre na lista para saber da próxima abertura.',
+  pagina_desatualizada: 'O regulamento mudou depois que esta página abriu. Atualize a página para ler a versão nova.',
+  plano_inexistente: 'Este plano não está mais à venda. Escolha outro.',
+  reserva_cancelada: 'Sua reserva anterior foi cancelada. Fale com a clínica para voltar ao grupo.',
+  nao_autenticado: 'Sua sessão terminou. Entre de novo para continuar.',
+  sem_email: 'Sua conta está sem e-mail. Saia e crie a conta com um e-mail.',
+  conflito: 'Outra reserva aconteceu ao mesmo tempo. Tente de novo.',
 }
 
-const ERROS: Record<string, string> = {
-  email_existente: 'Este e-mail já está na base. Nenhum cadastro antigo foi alterado.',
-  whatsapp_existente: 'Este WhatsApp já está na base. Nenhum cadastro antigo foi alterado.',
-  cpf_existente: 'Este CPF já está na base. Nenhum cadastro antigo foi alterado.',
-  plano_inexistente: 'O plano ainda não está disponível no banco. Rode as migrations antes da adesão.',
-  nao_autenticado: 'Entre com o e-mail para reservar a cota.',
-  conflito: 'Não foi possível reservar a cota. Nenhum cadastro antigo foi alterado.',
+const ERROS_DA_CONTA: Record<string, string> = {
+  weak_password: 'Essa senha é fácil de descobrir. Escolha outra, com letras e números.',
+  over_email_send_rate_limit: 'Muitos cadastros ao mesmo tempo. Espere alguns minutos e tente de novo.',
+  over_request_rate_limit: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
+  email_address_invalid: 'Este e-mail não foi aceito. Confira se está escrito certo.',
+}
+
+type SituacaoDaConta = 'pronta' | 'confirmar_email' | 'outra_senha' | { erro: string }
+
+/** Entra na conta. Sem conta ainda, cria. `soEntrar` evita mandar outro e-mail de confirmação. */
+async function abrirConta(email: string, senha: string, volta: string, soEntrar: boolean): Promise<SituacaoDaConta> {
+  const cadastro = soEntrar ? null : await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: volta } })
+  if (cadastro?.data.session) return 'pronta'
+  const erroDoCadastro = ERROS_DA_CONTA[cadastro?.error?.code ?? '']
+  if (erroDoCadastro) return { erro: erroDoCadastro }
+  const login = await supabase.auth.signInWithPassword({ email, password: senha })
+  if (login.data.session) return 'pronta'
+  if (login.error?.code === 'email_not_confirmed') return 'confirmar_email'
+  if (login.error?.code === 'invalid_credentials') return 'outra_senha'
+  return { erro: ERROS_DA_CONTA[login.error?.code ?? ''] ?? SEM_REDE }
+}
+
+function Pagina({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F7F2EF] text-[#2A1420]">
+      <SiteHeader convite="nunca" />
+      <main id="conteudo" className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 pt-8 sm:px-[22px] md:pt-14">{children}</main>
+      <Rodape />
+    </div>
+  )
+}
+
+function ResumoDoPlano({ plano }: { plano: PlanoPublico }) {
+  return (
+    <dl className="border-b border-[#D9CCC5] text-[17px]">
+      {[
+        ['Plano', plano.nomeCurto],
+        ['Mensalidade', `${CYCLE_MONTHS} de ${formatarReais(plano.mensalidade)}`],
+        ['Crédito ao ser sorteada', formatarReais(plano.credito)],
+        ['Na entrada', ofertaDoPlano(plano).entradaNome],
+        ['Preço de membro', `${Math.round(plano.desconto * 100)}% de desconto`],
+      ].map(([nome, valor]) => (
+        <div key={nome} className="flex items-baseline justify-between gap-4 border-t border-[#D9CCC5] py-3">
+          <dt className="text-[#6B5560]">{nome}</dt>
+          <dd className="text-right font-medium tabular-nums">{valor}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 export default function Adesao() {
+  useTitulo('Reservar vaga')
   const [params] = useSearchParams()
+  const { session, loading, signOut } = useAuth()
   const planos = usePlanosPublicos()
-  const inicial = planosCanonicos().find((item) => item.slug === params.get('plano'))
-  const [passo, setPasso] = useState(inicial ? 2 : 1)
-  const [plano, setPlano] = useState<PlanoPublico | null>(inicial ?? null)
+  const vagas = useAdesaoAberta()
+  // O plano fica no endereço: o botão voltar do celular leva de novo à escolha do plano.
+  const plano = planos.find((item) => item.slug === params.get('plano')) ?? null
+
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -56,183 +118,194 @@ export default function Adesao() {
   const [whatsapp, setWhatsapp] = useState('')
   const [aceitou, setAceitou] = useState(false)
   const [optIn, setOptIn] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
+  const [erros, setErros] = useState<Record<string, string>>({})
+  const [falha, setFalha] = useState<ReactNode>(null)
   const [enviando, setEnviando] = useState(false)
-  const [reserva, setReserva] = useState<Reserva | null>(null)
-  const [cobranca, setCobranca] = useState<Cobranca | null>(null)
+  const [confirmarEmail, setConfirmarEmail] = useState(false)
+  const [numero, setNumero] = useState<number | null>(null)
+  const [jaTemVaga, setJaTemVaga] = useState(false)
 
-  const titulo = useMemo(() => ['Plano', 'Dados', 'Confirmação'][passo - 1], [passo])
+  const contaId = session?.user.id
+  useEffect(() => {
+    if (!contaId) return
+    let ativo = true
+    supabase.from('membros').select('id').eq('user_id', contaId).maybeSingle().then(({ data }) => {
+      if (ativo && data) setJaTemVaga(true)
+    })
+    return () => {
+      ativo = false
+    }
+  }, [contaId])
+
+  function mostrar(novos: Record<string, string>) {
+    setErros(novos)
+    focarPrimeiroErro(novos)
+  }
 
   async function reservar(event: React.FormEvent) {
     event.preventDefault()
-    setErro(null)
     if (!plano) return
-    const validacao = adesaoSchema.safeParse({
-      plano: plano.slug,
-      nome,
-      email,
-      senha,
-      cpf,
-      whatsapp,
-      aceitouRegulamento: aceitou,
-      optInWhatsapp: optIn,
-    })
-    if (!validacao.success) {
-      setErro(validacao.error.issues[0]?.message ?? 'Confira os dados.')
-      return
-    }
-    if (!supabaseConfigured) {
-      setErro('O Supabase ainda não está configurado. Nenhuma cota foi reservada e ninguém foi cobrado.')
-      return
-    }
+    setFalha(null)
+    const campos = { plano: plano.slug, nome, email, senha, cpf, whatsapp, aceitouRegulamento: aceitou, optInWhatsapp: optIn }
+    const validacao = (session ? adesaoSchema.omit({ email: true, senha: true }) : adesaoSchema).safeParse(campos)
+    if (validacao.success === false) return mostrar(errosPorCampo(validacao.error))
+    setErros({})
     setEnviando(true)
-    const cadastro = await supabase.auth.signUp({ email: validacao.data.email, password: validacao.data.senha })
-    let sessao = cadastro.data.session
-    if (!sessao) {
-      const login = await supabase.auth.signInWithPassword({ email: validacao.data.email, password: validacao.data.senha })
-      sessao = login.data.session
-      if (!sessao && cadastro.error && !login.error) {
-        setEnviando(false)
-        setErro('A conta foi criada, mas a sessão depende da confirmação do e-mail. Nenhuma cota foi reservada e ninguém foi cobrado.')
+    try {
+      if (!session) {
+        const conta = await abrirConta(email.trim(), senha, `${window.location.origin}/adesao?plano=${plano.slug}`, confirmarEmail)
+        if (conta === 'confirmar_email') {
+          if (confirmarEmail) setFalha('O e-mail ainda não foi confirmado. Toque no link da mensagem e tente de novo.')
+          return setConfirmarEmail(true)
+        }
+        if (conta === 'outra_senha') {
+          setConfirmarEmail(false)
+          return setFalha(<>Este e-mail já tem cadastro, com outra senha. <Link className="underline underline-offset-4" to="/entrar" state={{ volta: `/adesao?plano=${plano.slug}` }}>Entre com ele</Link> para continuar.</>)
+        }
+        if (conta !== 'pronta') return setFalha(conta.erro)
+      }
+      const { data, error } = await supabase.rpc('reservar_cota', {
+        p_plano_slug: plano.slug,
+        p_nome: nome,
+        p_cpf: cpf,
+        p_whatsapp: whatsapp,
+        p_aceitou_regulamento: aceitou,
+        p_opt_in_whatsapp: optIn,
+        p_versao_regulamento: VERSAO_REGULAMENTO,
+      })
+      setConfirmarEmail(false)
+      const resposta = data as { ok?: boolean; status?: string; cota?: number; erro?: string } | null
+      if (error || !resposta) return setFalha(SEM_REDE)
+      if (resposta.ok) {
+        setJaTemVaga(true)
+        if (resposta.status === 'reservado') setNumero(resposta.cota ?? null)
         return
       }
-    }
-    if (!sessao) {
+      const doCampo = ERROS_DE_CAMPO[resposta.erro ?? '']
+      if (doCampo) return mostrar(doCampo)
+      setFalha(ERROS_DA_RESERVA[resposta.erro ?? ''] ?? SEM_REDE)
+    } finally {
       setEnviando(false)
-      setErro(cadastro.error?.message ?? 'Não foi possível entrar. Nenhuma cota foi reservada.')
-      return
     }
+  }
 
-    const { data, error } = await supabase.rpc('reservar_cota', {
-      p_plano_slug: plano.slug,
-      p_nome: validacao.data.nome,
-      p_cpf: validacao.data.cpf,
-      p_whatsapp: validacao.data.whatsapp,
-      p_aceitou_regulamento: true,
-      p_opt_in_whatsapp: validacao.data.optInWhatsapp,
-    })
-    if (error || !(data as { ok?: boolean })?.ok) {
-      setEnviando(false)
-      const codigo = (data as { erro?: string } | null)?.erro
-      setErro(ERROS[codigo ?? ''] ?? 'Não foi possível reservar a cota. Nenhum cadastro antigo foi alterado.')
-      return
-    }
-    const reservada = data as Reserva
-    setReserva(reservada)
+  if (numero !== null && plano) {
+    return (
+      <Pagina>
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <TituloDaEtapa>Vaga reservada.</TituloDaEtapa>
+            <p className={APOIO}>
+              Seu número no grupo é <strong className="font-medium text-[#2A1420]">{numeroDaVaga(numero)}</strong>. É por ele que você acompanha os sorteios.
+            </p>
+            <Button asChild size="lg" className="mt-8"><Link to="/area">Abrir minha área</Link></Button>
+          </div>
+          <div className="space-y-8">
+            <ResumoDoPlano plano={plano} />
+            <section>
+              <h2 className="text-[30px] leading-tight">O que acontece agora</h2>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-[17px] leading-relaxed text-[#6B5560] marker:text-[#A52751]">
+                <li>A clínica avisa a data de início do grupo. Até lá, nada é cobrado.</li>
+                <li>A primeira mensalidade vence no dia {DIA_PAGAMENTO} do mês de início.</li>
+                <li>Com ela paga, você marca o procedimento de entrada e já participa do sorteio do dia {DIA_SORTEIO}.</li>
+              </ol>
+            </section>
+          </div>
+        </div>
+      </Pagina>
+    )
+  }
 
-    const resposta = await fetch('/api/adesao/cobranca', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessao.access_token}` },
-    })
-    const json = await resposta.json().catch(() => null) as (Cobranca & { erro?: string }) | null
-    setEnviando(false)
-    if (!resposta.ok || !json || json.erro) {
-      setCobranca({
-        cobranca: false,
-        motivo: 'pix_nao_liberado',
-        aviso: json?.erro ?? `${PIX_NAO_LIBERADO} A cota foi reservada, mas a cobrança não foi criada.`,
-      })
-    } else {
-      setCobranca(json)
-    }
-    setPasso(3)
+  if (jaTemVaga && !enviando) return <Navigate to="/area" replace />
+  if (loading || vagas === 'carregando') return <Pagina><Carregando texto="Conferindo as vagas" /></Pagina>
+
+  if (vagas !== 'aberta') {
+    return (
+      <Pagina>
+        <TituloDaEtapa>{vagas === 'erro' ? 'Não deu para conferir as vagas.' : 'As vagas estão fechadas agora.'}</TituloDaEtapa>
+        <p className={APOIO}>{vagas === 'erro' ? 'Confira sua internet e tente de novo.' : PROMESSA_LISTA}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          {vagas === 'erro' ? <Button size="lg" onClick={() => window.location.reload()}>Tentar de novo</Button> : <Convite aberta={false} />}
+          <Link to="/#planos" className={LINK}>Ver os planos</Link>
+        </div>
+        {!session && <p className="mt-8 text-[17px] text-[#6B5560]">Já reservou? <Link to="/entrar" className="rounded-sm text-[#6E1736] underline underline-offset-4">Entre na sua área</Link>.</p>}
+      </Pagina>
+    )
+  }
+
+  if (!plano) {
+    return (
+      <Pagina>
+        <TituloDaEtapa key="plano">Escolha o plano.</TituloDaEtapa>
+        <p className={APOIO}>Passo 1 de 2. Os dois planos ficam no mesmo grupo e no mesmo sorteio.</p>
+        <h2 className="sr-only">Os planos</h2>
+        <div className="mt-8"><PlanosGrid planos={planos} escolher /></div>
+        <p className="mt-5 text-[15px] leading-relaxed text-[#6B5560]">{LINHA_SORTEIO}</p>
+      </Pagina>
+    )
+  }
+
+  if (confirmarEmail) {
+    return (
+      <Pagina>
+        <TituloDaEtapa key="email">Confirme seu e-mail.</TituloDaEtapa>
+        <p className={APOIO}>
+          Mandamos um link para <strong className="break-words font-medium text-[#2A1420]">{email}</strong>. Toque nele e volte aqui para terminar. A vaga ainda não está reservada.
+        </p>
+        <p className={APOIO}>Não achou a mensagem? Procure no spam.</p>
+        {falha && <p role="alert" className="mt-6 max-w-[38rem] text-[17px] text-destructive">{falha}</p>}
+        <form onSubmit={reservar} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Button type="submit" size="lg" disabled={enviando}>{enviando ? 'Conferindo…' : 'Já confirmei'}</Button>
+          <button type="button" className={LINK} onClick={() => { setFalha(null); setConfirmarEmail(false) }}>Corrigir o e-mail</button>
+        </form>
+      </Pagina>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F2EF] text-[#2A1420]">
-      <SiteHeader />
-      <main id="conteudo" className="mx-auto max-w-[1100px] px-[22px] py-10">
-        <p className="text-[14px] text-[#6B5560]">Passo {passo} de 3 · {titulo}</p>
-        <h1 className="mt-1 text-[clamp(32px,5vw,48px)] font-semibold tracking-tight">Entrar no clube.</h1>
+    <Pagina>
+      <TituloDaEtapa key="dados">Reserve a sua vaga.</TituloDaEtapa>
+      <p className={APOIO}>Passo 2 de 2. {PROMESSA_CURTA}</p>
 
-        {passo === 1 && (
-          <PlanosGrid
-            planos={planos}
-            selecionado={plano?.slug}
-            onEscolher={(escolhido) => {
-              setPlano(escolhido)
-              setPasso(2)
-            }}
-          />
-        )}
+      <div className="mt-8 grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16">
+        <section aria-label="Plano escolhido" className="lg:sticky lg:top-20 lg:self-start">
+          <ResumoDoPlano plano={plano} />
+          <Link to="/adesao" className={`mt-3 ${LINK}`}>Trocar de plano</Link>
+        </section>
 
-        {passo === 2 && plano && (
-          <Card className="mx-auto max-w-xl rounded-[28px] border-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="text-[28px] font-semibold tracking-tight">{plano.nome}</CardTitle>
-              <CardDescription>O e-mail abre a sua área. A cota só existe com a sessão aberta.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form className="space-y-4" onSubmit={reservar}>
-                <div className="space-y-2"><Label htmlFor="nome">Nome</Label><Input id="nome" name="nome" autoComplete="name" className="h-12 rounded-xl text-[17px]" value={nome} onChange={(event) => setNome(event.target.value)} required /></div>
-                <div className="space-y-2"><Label htmlFor="email">E-mail</Label><Input id="email" name="email" spellCheck={false} className="h-12 rounded-xl text-[17px]" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
-                <div className="space-y-2"><Label htmlFor="senha">Senha</Label><Input id="senha" name="password" className="h-12 rounded-xl text-[17px]" type="password" autoComplete="new-password" value={senha} onChange={(event) => setSenha(event.target.value)} required /></div>
-                <div className="space-y-2">
-                  <Label htmlFor="cpf">CPF</Label>
-                  <Input id="cpf" name="cpf" autoComplete="off" className="h-12 rounded-xl text-[17px]" inputMode="numeric" value={cpf} onChange={(event) => setCpf(maskCPF(event.target.value))} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="whatsapp">WhatsApp</Label>
-                  <Input id="whatsapp" name="tel" autoComplete="tel" className="h-12 rounded-xl text-[17px]" inputMode="tel" value={whatsapp} onChange={(event) => setWhatsapp(maskWhatsApp(event.target.value))} required />
-                </div>
-                <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground max-h-36 overflow-auto">{TEXTO_REGULAMENTO}</div>
-                <div className="flex items-start gap-3">
-                  <Checkbox id="regulamento" checked={aceitou} onCheckedChange={(valor) => setAceitou(valor === true)} />
-                  <Label htmlFor="regulamento">Aceito o regulamento. Obrigatório.</Label>
-                </div>
-                <div className="rounded-lg border p-4 space-y-3">
-                  <p className="text-sm text-muted-foreground">{TEXTO_OPTIN_WHATSAPP}</p>
-                  <div className="flex items-start gap-3">
-                    <Checkbox id="optin" checked={optIn} onCheckedChange={(valor) => setOptIn(valor === true)} />
-                    <Label htmlFor="optin">Aceite de WhatsApp, opcional e separado.</Label>
-                  </div>
-                </div>
-                {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
-                <div className="flex gap-3">
-                  <Button type="button" variant="outline" onClick={() => setPasso(1)}>Voltar</Button>
-                  <Button type="submit" className="h-12" disabled={enviando}>
-                    {enviando ? 'Reservando…' : 'Reservar cota'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        )}
+        <form noValidate onSubmit={reservar} className="space-y-6 rounded-[28px] border border-[#E4D9D3] bg-white p-5 sm:p-8">
+          <Campo id="nome" rotulo="Nome completo" required autoComplete="name" autoCapitalize="words" value={nome} onChange={(event) => setNome(event.target.value)} erro={erros.nome} />
+          {session ? (
+            <p className="text-[16px] leading-relaxed text-[#6B5560]">
+              Sua conta: <strong className="break-words font-medium text-[#2A1420]">{session.user.email}</strong>.{' '}
+              <button type="button" className="rounded-sm text-[#6E1736] underline underline-offset-4" onClick={() => void signOut()}>Usar outra</button>
+            </p>
+          ) : (
+            <>
+              <Campo id="email" rotulo="E-mail" required type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(event) => setEmail(event.target.value)} erro={erros.email} />
+              <Campo id="senha" rotulo="Crie uma senha" required type="password" autoComplete="new-password" ajuda="Pelo menos 8 caracteres. Ela abre a sua área no site." value={senha} onChange={(event) => setSenha(event.target.value)} erro={erros.senha} />
+            </>
+          )}
+          <Campo id="cpf" rotulo="CPF" required inputMode="numeric" autoComplete="off" ajuda="É uma vaga por pessoa, e o CPF identifica a sua." value={cpf} onChange={(event) => setCpf(maskCPF(event.target.value))} erro={erros.cpf} />
+          <Campo id="whatsapp" rotulo="WhatsApp com DDD" required type="tel" inputMode="tel" autoComplete="tel" placeholder="(43) 98888-7777" value={whatsapp} onChange={(event) => setWhatsapp(maskWhatsApp(event.target.value))} erro={erros.whatsapp} />
 
-        {passo === 3 && plano && reserva && (
-          <Card className="mx-auto max-w-xl rounded-[28px] border-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="text-[28px] font-semibold tracking-tight">Cota reservada</CardTitle>
-              <CardDescription>{reserva.grupo_nome} · cota {reserva.cota} · {reserva.vagas} de {reserva.total}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <LinhaDeCredito mensalidade={plano.mensalidade} credito={plano.credito} />
-              <p className="text-sm text-muted-foreground">{LINHA_CHANCE}</p>
-              {cobranca?.cobranca && cobranca.checkoutUrl ? (
-                <div className="space-y-3">
-                  <p className="text-sm">O grupo fechou. Autorize o Pix Automático no checkout de teste. A assinatura só existe depois do pagamento.</p>
-                  {cobranca.brCodeBase64 && (
-                    <img
-                      src={cobranca.brCodeBase64.startsWith('data:') ? cobranca.brCodeBase64 : `data:image/png;base64,${cobranca.brCodeBase64}`}
-                      alt="QR Code do Pix Automático"
-                      className="mx-auto w-48 h-48 rounded-lg border"
-                    />
-                  )}
-                  <Button asChild className="h-12 w-full">
-                    <a href={cobranca.checkoutUrl}>Autorizar Pix Automático</a>
-                  </Button>
-                </div>
-              ) : (
-                <div className="rounded-lg bg-secondary p-4 text-sm space-y-2">
-                  <p>{cobranca?.aviso ?? PIX_NAO_LIBERADO}</p>
-                  <p>Nenhuma cobrança foi criada neste passo.</p>
-                </div>
-              )}
-              <Button asChild variant="outline" className="w-full"><a href="/area">Ir para a área da integrante</a></Button>
-            </CardContent>
-          </Card>
-        )}
-      </main>
-    </div>
+          <details className="group rounded-[18px] bg-[#F7F2EF]">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[18px] px-4 text-[17px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1736] [&::-webkit-details-marker]:hidden">
+              Ler o regulamento
+              <ChevronDown className="h-5 w-5 shrink-0 text-[#A52751] transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <TextoDoRegulamento titulo="h3" className="px-4 pb-5 pt-2 text-[16px]" />
+          </details>
+
+          <Aceite id="aceitouRegulamento" required marcado={aceitou} onMudar={setAceitou} erro={erros.aceitouRegulamento}>
+            Li e aceito o regulamento, versão de {formatarData(VERSAO_REGULAMENTO)}. {textoDoPlanoEscolhido(plano)}
+          </Aceite>
+          <Aceite id="optInWhatsapp" marcado={optIn} onMudar={setOptIn}>{TEXTO_OPTIN_WHATSAPP}</Aceite>
+
+          {falha && <p role="alert" className="text-[16px] leading-snug text-destructive">{falha}</p>}
+          <Button type="submit" size="lg" className="w-full" disabled={enviando}>{enviando ? 'Reservando…' : CTA_VAGA}</Button>
+        </form>
+      </div>
+    </Pagina>
   )
 }

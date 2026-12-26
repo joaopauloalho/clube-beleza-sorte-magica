@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
+import { Carregando } from '@/components/Carregando'
 import { useAuth } from '@/hooks/use-auth'
 
 interface ProtectedRouteProps {
@@ -8,16 +9,10 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requireOperator = false }: ProtectedRouteProps) {
   const { session, isOperator, loading } = useAuth()
+  const { pathname, search } = useLocation()
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F2EF]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    )
-  }
-
-  if (!session) return <Navigate to="/entrar" replace />
+  if (loading) return <Carregando />
+  if (!session) return <Navigate to="/entrar" state={{ volta: pathname + search }} replace />
   if (requireOperator && !isOperator) return <Navigate to="/area" replace />
 
   return <>{children}</>

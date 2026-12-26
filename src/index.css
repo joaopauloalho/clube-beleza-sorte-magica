@@ -30,11 +30,12 @@ All colors MUST be HSL.
     --accent: 340 62% 40%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 4 100% 59%;
+    --destructive: 4 74% 40%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 21 21% 81%;
-    --input: 21 21% 81%;
+    /* Borda de campo: 3,7 de contraste no branco. A linha clara de --border some para quem enxerga pouco. */
+    --input: 330 9% 54%;
     --ring: 339 65% 26%;
 
     --radius: 1.125rem;
@@ -144,6 +145,18 @@ All colors MUST be HSL.
     font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
     font-weight: 400;
     letter-spacing: -0.012em;
+    /* A fonte dos títulos só tem o peso normal. Sem isto, o navegador inventa um negrito borrado. */
+    font-synthesis: none;
+  }
+
+  input, textarea, select {
+    accent-color: #A52751;
+    caret-color: #A52751;
+  }
+
+  /* Recebe o foco ao trocar de página (use-titulo.ts). Não é um controle, então não mostra o anel. */
+  #conteudo:focus {
+    outline: none;
   }
 
   ::selection {
@@ -162,6 +175,7 @@ All colors MUST be HSL.
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

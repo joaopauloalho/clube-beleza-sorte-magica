@@ -1,99 +1,100 @@
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { CTA_PLANO, LINHA_SORTEIO } from '@/lib/copy'
 import { formatarReais } from '@/lib/format'
 import type { PlanoPublico } from '@/lib/planos-publicos'
-import { ofertaDoPlano } from '@/lib/procedimentos'
+import { CYCLE_MONTHS, frasePorDia } from '@/lib/plans'
+import { exemploDoCredito, ofertaDoPlano } from '@/lib/procedimentos'
+import { divideCredito } from '@/lib/saldo-credito'
 
-const inteiro = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-
-const FUNDO = {
-  essencial: 'border border-[#E4D9D3] bg-white text-[#2A1420]',
-  radiante: 'bg-[#F2C9D666] text-[#2A1420]',
-  suprema: 'bg-[#2A1420] text-white',
+const TOM = {
+  suprema: { cartao: 'bg-[#2A1420] text-white', mudo: 'text-[#C9B8C0]', linha: 'border-white/15' },
+  radiante: { cartao: 'border border-[#E4D9D3] bg-white text-[#2A1420]', mudo: 'text-[#6B5560]', linha: 'border-[#E4D9D3]' },
 } as const
 
-export function CartaoPlano({
-  plano,
-  selecionado,
-  onEscolher,
-}: {
-  plano: PlanoPublico
-  selecionado?: string
-  onEscolher: (plano: PlanoPublico) => void
-}) {
+function CartaoPlano({ plano, escolher }: { plano: PlanoPublico; escolher: boolean }) {
+  const tom = TOM[plano.slug]
   const oferta = ofertaDoPlano(plano)
-  const escuro = plano.slug === 'suprema'
-  const mudo = escuro ? 'text-[#C9B8C0]' : 'text-[#6B5560]'
-  const rotulo = escuro ? 'text-[#F2C9D6]' : 'text-[#6E1736]'
+  const exemplo = exemploDoCredito(plano.slug)
+  const beneficios = [
+    {
+      nome: 'Crédito ao ser sorteada',
+      valor: formatarReais(oferta.credito),
+      nota: oferta.bonus > 0 ? `São ${formatarReais(oferta.bonus)} a mais do que as ${CYCLE_MONTHS} mensalidades somadas.` : null,
+    },
+    {
+      nome: 'Na entrada',
+      valor: oferta.entradaNome,
+      nota: `Você marca com a primeira mensalidade paga. Na tabela, custa ${formatarReais(oferta.entradaTabela)}.`,
+    },
+    {
+      nome: 'Preço de membro',
+      valor: `${Math.round(plano.desconto * 100)}% de desconto`,
+      nota: `Nos ${CYCLE_MONTHS} meses, com a mensalidade em dia.`,
+    },
+    {
+      nome: 'Quem usa o crédito',
+      valor: divideCredito(plano.slug, plano.nome) ? 'Você e mais uma pessoa' : 'Só você',
+      nota: null,
+    },
+  ]
+
   return (
-    <article
-      className={`flex min-h-[240px] min-w-0 flex-col justify-between overflow-hidden rounded-[28px] p-5 md:p-6 ${FUNDO[plano.slug]} ${selecionado === plano.slug ? 'ring-2 ring-[#a52751]' : ''}`}
-    >
-      <div className="min-w-0">
-        {escuro && <p className="mb-2 text-[11px] tracking-wide text-[#F2C9D6] md:hidden">Mais completo</p>}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-balance text-[26px] leading-tight sm:text-[34px]">{plano.nomeCurto}</h3>
-          <span className="inline-flex max-w-full rounded-full bg-[#a52751] px-2 py-0.5 text-center text-[10px] font-medium leading-tight text-white sm:text-[12px]">
-            +{inteiro.format(oferta.ganhoTabela + oferta.bonus)} em bônus
-          </span>
-        </div>
-        <p className={`mt-4 text-[12px] ${rotulo}`}>Você paga</p>
-        <p className="mt-1 text-[22px] font-medium tabular-nums leading-none sm:text-[36px]">
-          {formatarReais(oferta.pagaMes)}
-          <span className={`mt-1 block text-[12px] font-normal sm:text-[15px] ${mudo}`}>/mês · 12 meses</span>
-        </p>
-        <div className={`mt-4 border-t pt-4 ${escuro ? 'border-white/15' : 'border-[#2A1420]/10'}`}>
-          <p className={`text-[12px] ${rotulo}`}>Você recebe</p>
-          <p className="mt-1 text-[26px] font-medium tabular-nums leading-none sm:text-[40px]">{inteiro.format(oferta.soma)}</p>
-          {oferta.aproximado && <p className={`mt-1 text-[13px] ${mudo}`}>{oferta.aproximado}</p>}
-          <p className="mt-3">
-            <span className="inline-flex max-w-full rounded-full bg-[#a52751] px-2 py-0.5 text-center text-[10px] font-medium leading-tight text-white sm:text-[11px]">
-              Ganhe ao assinar
-            </span>
-          </p>
-          <p className="mt-2 break-words text-[13px] leading-snug sm:text-[15px]">
-            {oferta.ganhoNome} · {formatarReais(oferta.ganhoTabela)}
-          </p>
-          <p className={`mt-1 text-[11px] leading-snug ${mudo}`}>Assinou, já pode usar.</p>
-          <p className={`mt-3 text-[12px] ${rotulo}`}>Crédito no seu sorteio</p>
-          <p className="mt-1 text-[15px] font-medium tabular-nums sm:text-[20px]">{formatarReais(oferta.credito)}</p>
-          <p className={`mt-1 text-[10px] leading-tight sm:text-[12px] ${mudo}`}>
-            {escuro ? 'Divida o crédito com outra pessoa' : 'Crédito de uso individual'}
-          </p>
-          <p className={`mt-3 break-words text-[12px] leading-snug sm:text-[14px] ${mudo}`}>
-            {Math.round(oferta.desconto * 100)}% de desconto em todos os procedimentos
-          </p>
-        </div>
+    <article aria-labelledby={`plano-${plano.slug}`} className={`flex min-w-0 flex-col rounded-[28px] p-6 md:p-8 ${tom.cartao}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 id={`plano-${plano.slug}`} className="text-[40px] leading-none md:text-[48px]">{plano.nomeCurto}</h3>
+        {plano.destaque && <span className="rounded-full bg-[#A52751] px-3 py-1 text-[14px] font-medium text-white">Mais completo</span>}
       </div>
-      <Button className="mt-4 h-auto min-h-11 w-full whitespace-normal px-1 py-2 text-[12px] leading-tight sm:text-sm" onClick={() => onEscolher(plano)}>
-        {CTA_PLANO}
-      </Button>
+      <p className="mt-6 text-[34px] font-medium leading-none tracking-tight tabular-nums md:text-[40px]">
+        {formatarReais(plano.mensalidade)}
+        <span className={`ml-2 text-[16px] font-normal tracking-normal ${tom.mudo}`}>por mês</span>
+      </p>
+      <p className={`mt-2 text-[15px] leading-snug ${tom.mudo}`}>
+        {CYCLE_MONTHS} mensalidades, {formatarReais(plano.total12)} no total. Dá {frasePorDia(plano.mensalidade)}.
+      </p>
+
+      <dl className={`mt-6 border-b ${tom.linha}`}>
+        {beneficios.map((beneficio) => (
+          <div key={beneficio.nome} className={`grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 border-t py-3.5 ${tom.linha}`}>
+            <dt className={`text-[15px] ${tom.mudo}`}>{beneficio.nome}</dt>
+            <dd className="text-right text-[17px] font-medium tabular-nums">{beneficio.valor}</dd>
+            {beneficio.nota && <dd className={`col-span-2 text-[15px] leading-snug ${tom.mudo}`}>{beneficio.nota}</dd>}
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-6">
+        <h4 className="text-[17px] font-medium">Um exemplo do que cabe no crédito</h4>
+        <ul className="mt-2 space-y-1.5 text-[15px]">
+          {exemplo.itens.map((item) => (
+            <li key={item.id} className="flex items-baseline justify-between gap-4">
+              <span>{item.nome}</span>
+              <span className={`tabular-nums ${tom.mudo}`}>{formatarReais(item.preco)}</span>
+            </li>
+          ))}
+          <li className={`flex items-baseline justify-between gap-4 border-t pt-2 font-medium ${tom.linha}`}>
+            <span>Total pelo preço de membro</span>
+            <span className="tabular-nums">{formatarReais(exemplo.total)}</span>
+          </li>
+        </ul>
+        <p className={`mt-2 text-[15px] leading-snug ${tom.mudo}`}>Pela tabela, a mesma lista custa {formatarReais(exemplo.totalNaTabela)}.</p>
+      </div>
+
+      {escolher && (
+        <div className="mt-auto pt-6">
+          <Button asChild size="lg" className="w-full" variant={plano.destaque ? 'default' : 'outline'}>
+            <Link to={`/adesao?plano=${plano.slug}`}>Escolher {plano.nomeCurto}</Link>
+          </Button>
+        </div>
+      )}
     </article>
   )
 }
 
-export function PlanosGrid({
-  planos,
-  selecionado,
-  onEscolher,
-}: {
-  planos: readonly PlanoPublico[]
-  selecionado?: string
-  onEscolher: (plano: PlanoPublico) => void
-}) {
-  const ordem = {
-    suprema: 'order-1 md:order-none',
-    radiante: 'order-2 md:order-none',
-    essencial: 'order-3 md:order-none',
-  } as const
+/** Os planos à venda, lado a lado. Com `escolher`, cada um ganha o link para a adesão. */
+export function PlanosGrid({ planos, escolher = false }: { planos: readonly PlanoPublico[]; escolher?: boolean }) {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-5">
-      {planos.map((plano) => (
-        <div key={plano.slug} className={ordem[plano.slug]}>
-          <CartaoPlano plano={plano} selecionado={selecionado} onEscolher={onEscolher} />
-        </div>
-      ))}
-      <p className="text-center text-[14px] text-[#6B5560] md:col-span-3">{LINHA_SORTEIO}</p>
+    <div className="grid gap-4 md:grid-cols-2">
+      {planos.map((plano) => <CartaoPlano key={plano.slug} plano={plano} escolher={escolher} />)}
     </div>
   )
 }
