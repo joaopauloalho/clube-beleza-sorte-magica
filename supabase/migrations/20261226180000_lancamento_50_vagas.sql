@@ -6,9 +6,10 @@
 -- 4) Crédito em duas partes: um procedimento após o sorteio e o restante com a 6ª mensalidade paga.
 -- 5) Lista de espera com origem e ficha de contato, que só o operador lê e altera.
 -- Não há UPDATE nem DELETE em public.leads. Consentimentos já gravados não são reescritos.
--- Aplicar antes do deploy. No intervalo, o site antigo continua gravando a lista de espera e a adesão
--- responde que não foi possível, porque nenhum grupo está aberto.
--- Para voltar atrás: reativar as três linhas antigas de planos e publicar o deploy anterior. Nada se perde.
+-- Aplicar antes do deploy. No intervalo, o site que está no ar continua gravando a lista de espera. A adesão
+-- já está fechada nele, e no banco nenhum grupo está aberto.
+-- Para voltar atrás: desativar as duas linhas novas de planos, reativar as três antigas e publicar o deploy
+-- anterior. Nenhum cadastro se perde.
 
 -- ---------------------------------------------------------------------------
 -- 1) Planos. A fonte dos valores é src/lib/plans.ts; o teste do repositório compara.
@@ -44,7 +45,7 @@ drop policy if exists planos_select_da_integrante on public.planos;
 create policy planos_select_da_integrante on public.planos
   for select to authenticated
   using (
-    public.is_operator()
+    (select public.is_operator())
     or id in (select plano_id from public.membros where user_id = (select auth.uid()))
   );
 
@@ -516,7 +517,8 @@ $$;
 -- o crédito já nasce liberado para o primeiro procedimento;
 -- no mês 11 saem todas as que restam em dia, mesmo que um mês anterior tenha sorteado menos gente;
 -- o calendário guarda a quantidade que saiu de fato, para a conta dos meses seguintes fechar;
--- a data não pode ser futura, porque o prazo do crédito conta dela;
+-- a data não pode ser futura nem de antes do vencimento do mês, porque o prazo do crédito conta dela;
+-- se um pagamento mudou a situação de alguém depois da conferência, ela precisa ser refeita;
 -- a auditoria guarda quem fez o sorteio.
 drop function if exists public.aplicar_sorteio(uuid, date, uuid[]);
 create or replace function public.aplicar_sorteio(
@@ -535,6 +537,7 @@ declare
   v_total int;
   v_esperado int;
   v_quantidade int;
+  v_prevista date;
   v_conferido timestamptz;
   v_elegiveis jsonb;
   v_sorteio_id uuid;
@@ -554,12 +557,25 @@ begin
   select coalesce(max(mes), 0) + 1 into v_mes from public.sorteios where grupo_id = p_grupo_id;
   if v_mes > 12 then raise exception 'ciclo_encerrado'; end if;
 
-  select quantidade, conferido_em into v_quantidade, v_conferido
+  select quantidade, data_prevista, conferido_em into v_quantidade, v_prevista, v_conferido
   from public.calendario_sorteio
   where grupo_id = p_grupo_id and mes = v_mes;
   if not found then raise exception 'calendario_nao_definido'; end if;
   if v_quantidade = 0 and v_mes <> 11 then raise exception 'mes_sem_sorteio'; end if;
   if v_conferido is null then raise exception 'conferencia_pendente'; end if;
+  if p_data < date_trunc('month', v_prevista)::date + 4 then raise exception 'data_antes_do_vencimento'; end if;
+
+  -- A marca gravada na conferência tem que bater com os pagamentos de agora: quem deve não entra e quem
+  -- pagou não fica de fora.
+  if exists (
+    select 1 from public.membros m
+    where m.grupo_id = p_grupo_id
+      and m.data_contemplacao is null
+      and m.status in ('ativo', 'inadimplente')
+      and m.em_dia is distinct from public.mensalidades_em_dia(m.id, greatest(public.hoje_do_clube(), v_prevista))
+  ) then
+    raise exception 'elegibilidade_mudou';
+  end if;
 
   select coalesce(jsonb_agg(jsonb_build_object('membro_id', m.id, 'cota', m.cota) order by m.cota), '[]'::jsonb),
          count(*)

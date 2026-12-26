@@ -131,12 +131,13 @@ export function Sorteios({ op, grupoId }: { op: Operador; grupoId: string }) {
                 <li className="space-y-2 pl-1">
                   <p className="font-medium">Confirme a conferência</p>
                   {hoje < conferenciaAbre && <p className="text-[#6B5560]">Abre em {formatarData(conferenciaAbre)}, quando a mensalidade vence.</p>}
+                  {conferido && <p className="text-[#6B5560]">Confirmada em {formatarData(proximo.conferido_em)}. Se um pagamento mudar depois disso, refaça antes de sortear.</p>}
                   <Button
                     variant="outline"
-                    disabled={ocupado || conferido || hoje < conferenciaAbre}
+                    disabled={ocupado || hoje < conferenciaAbre}
                     onClick={() => void executar('/api/operador/calendario', { acao: 'conferir', grupoId }, (dados) => `Conferência confirmada: ${quantos(dados.elegiveis)} concorrem e ${quantos(dados.fora)} ficam fora. O sorteio está liberado.`)}
                   >
-                    {conferido ? 'Conferência confirmada' : 'Confirmar conferência'}
+                    {conferido ? 'Refazer conferência' : 'Confirmar conferência'}
                   </Button>
                 </li>
                 <li className="space-y-2 pl-1">
@@ -144,7 +145,7 @@ export function Sorteios({ op, grupoId }: { op: Operador; grupoId: string }) {
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-2">
                       <Label htmlFor="data-sorteio">Data do sorteio</Label>
-                      <Input id="data-sorteio" name="data-sorteio" type="date" className="h-11 text-base" max={hoje} value={dataDoSorteio} onChange={(e) => setDataDoSorteio(e.target.value)} />
+                      <Input id="data-sorteio" name="data-sorteio" type="date" className="h-11 text-base" min={conferenciaAbre} max={hoje} value={dataDoSorteio} onChange={(e) => setDataDoSorteio(e.target.value)} />
                     </div>
                     <Button
                       disabled={ocupado || !conferido || aSortear <= 0 || !dataDoSorteio}

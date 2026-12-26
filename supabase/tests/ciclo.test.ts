@@ -142,6 +142,41 @@ test('a conferência não roda antes do vencimento, e o sorteio não aceita data
   assert.equal(await erroDe(() => conferir(grupo)), 'conferencia_cedo')
 })
 
+test('quem paga só o mês antigo depois da conferência não entra no sorteio', async () => {
+  const { grupo, membros } = await grupoIniciado(12)
+  const [emDia, devedora, sorteadaAntes] = membros
+  await definirHoje('2027-02-10')
+  await pagar(db, { membro: sorteadaAntes, mes: '2027-02-01', dia: '2027-02-05', ator: operador })
+  await conferir(grupo)
+  await sortearMes(grupo, 1)
+
+  await definirHoje('2027-03-05')
+  for (const mes of ['2027-02-01', '2027-03-01']) await pagar(db, { membro: emDia, mes, dia: '2027-03-05', ator: operador })
+  await conferir(grupo)
+  // No próprio dia 5, março ainda não venceu. Sem conferir de novo, ela concorreria devendo março.
+  await pagar(db, { membro: devedora, mes: '2027-02-01', dia: '2027-03-05', ator: operador })
+
+  await definirHoje('2027-03-10')
+  assert.equal(await erroDe(() => sortearMes(grupo, 2)), 'elegibilidade_mudou')
+  assert.deepEqual((await conferir(grupo)).elegiveis, [1])
+  assert.equal(await sortearMes(grupo, 2), 1)
+  assert.equal(await valor(db, 'select data_contemplacao from public.membros where id = $1', [devedora]), null)
+})
+
+test('a data do sorteio não pode ser de antes da mensalidade do mês', async () => {
+  const { grupo, membros } = await grupoIniciado(12)
+  await definirHoje('2027-02-10')
+  await pagar(db, { membro: membros[0], mes: '2027-02-01', dia: '2027-02-05', ator: operador })
+  await conferir(grupo)
+  const sortearEm = (data: string) => erroDe(() => servico(() => chamar(db, 'aplicar_sorteio', {
+    p_grupo_id: grupo, p_data: data, p_sorteados: [membros[0]], p_ator: operador,
+  })))
+  // O prazo do crédito conta dessa data: um ano digitado errado daria um crédito já vencido.
+  assert.equal(await sortearEm('2026-02-10'), 'data_antes_do_vencimento')
+  assert.equal(await sortearEm('2027-02-04'), 'data_antes_do_vencimento')
+  assert.equal(await sortearEm('2027-02-05'), 'sem_erro')
+})
+
 test('pagamento fora do ciclo, repetido ou com o mês antigo ainda em aberto', async () => {
   const { membros } = await grupoIniciado(12)
   const membro = membros[3]
