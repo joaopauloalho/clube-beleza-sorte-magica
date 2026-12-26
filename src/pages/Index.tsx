@@ -81,7 +81,7 @@ export default function Index() {
           <div className="mx-auto max-w-[1120px]">
             <h2 className="text-balance text-[clamp(32px,5vw,56px)] leading-[1.05]">Três planos.</h2>
             <div className="mt-8">
-              <PlanosGrid planos={planos} onEscolher={(plano) => navigate(`/adesao?plano=${plano.slug}`)} />
+              <PlanosGrid planos={planos} onEscolher={() => navigate('/lista-espera')} />
             </div>
             <div className="mt-8">
               <ConviteLista />

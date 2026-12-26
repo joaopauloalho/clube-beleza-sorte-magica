@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { CTA_PLANO, LINHA_SORTEIO } from '@/lib/copy'
+import { CTA_LISTA, LINHA_SORTEIO } from '@/lib/copy'
 import { formatarReais } from '@/lib/format'
 import type { PlanoPublico } from '@/lib/planos-publicos'
 import { ofertaDoPlano } from '@/lib/procedimentos'
@@ -66,7 +66,7 @@ export function CartaoPlano({
         </div>
       </div>
       <Button className="mt-4 h-auto min-h-11 w-full whitespace-normal px-1 py-2 text-[12px] leading-tight sm:text-sm" onClick={() => onEscolher(plano)}>
-        {CTA_PLANO}
+        {CTA_LISTA}
       </Button>
     </article>
   )
