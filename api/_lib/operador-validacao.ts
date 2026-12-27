@@ -148,7 +148,7 @@ const MENSAGENS: Record<string, string> = {
   ja_liberado: 'Esse crédito já está liberado.',
   credito_bloqueado_por_atraso: 'O crédito está bloqueado porque a mensalidade não está em dia.',
   uso_antes_do_sorteio: 'A data do procedimento é anterior ao sorteio.',
-  restante_so_na_sexta_mensalidade: 'O primeiro procedimento já foi feito ou passou dos 60 dias. O restante abre com a 6ª mensalidade paga.',
+  restante_so_na_sexta_mensalidade: 'O primeiro procedimento já foi feito. O restante abre com a 6ª mensalidade paga.',
   prazo_do_credito_vencido: 'O prazo para usar este crédito já terminou.',
   status_invalido: 'Esse crédito não pode ser liberado agora.',
   credito_nao_liberado: 'Libere o crédito antes de registrar um uso.',

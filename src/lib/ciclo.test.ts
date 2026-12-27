@@ -24,13 +24,13 @@ test('a página inicial não escreve preço nem crédito, e a lista de serviços
   assert.match(pagina, /REGRA_SORTEIO/)
 })
 
-test('o ciclo do lançamento cabe em 12 meses', () => {
+test('as mensalidades cabem em 12 meses e o crédito vai até 1 ano depois do primeiro sorteio', () => {
   assert.deepEqual(datasDoCiclo('2027-02-10'), {
     primeiraMensalidade: '2027-02-05',
     primeiroSorteio: '2027-02-10',
     ultimoSorteio: '2027-12-10',
     ultimaMensalidade: '2028-01-05',
-    fimDoCredito: '2028-01-31',
+    fimDoCredito: '2028-02-10',
   })
 })
 

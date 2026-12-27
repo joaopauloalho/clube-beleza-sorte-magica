@@ -34,8 +34,11 @@ export function ultimoDiaDoMes(data: string, meses = 0): string {
   return somarDias(primeiroDiaDoMes(data, meses + 1), -1)
 }
 
-export function maisCedo(a: string, b: string): string {
-  return a <= b ? a : b
+/** Mesmo dia, `meses` à frente. Se o mês não tem esse dia, fica no último, como no Postgres. */
+export function somarMeses(data: string, meses: number): string {
+  const mesmoDia = somarDias(primeiroDiaDoMes(data, meses), Number(data.slice(8, 10)) - 1)
+  const ultimo = ultimoDiaDoMes(data, meses)
+  return mesmoDia <= ultimo ? mesmoDia : ultimo
 }
 
 export function maisTarde(a: string, b: string): string {

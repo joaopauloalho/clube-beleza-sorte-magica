@@ -12,7 +12,7 @@ import { centavosDeTexto, formatarData, formatarReais } from '@/lib/format'
 import { numeroDaVaga } from '@/lib/operador-resumo'
 import { getPlanBySlug } from '@/lib/plans'
 import { GRUPOS_PROCEDIMENTOS, precoNoPlano, procedimentoPorId } from '@/lib/procedimentos'
-import { fimDoCiclo, fraseDoCredito, permiteUso, situacaoDoCredito, type SituacaoDoCredito } from '@/lib/regra-credito'
+import { fimDoCredito, fraseDoCredito, situacaoDoCredito, type SituacaoDoCredito } from '@/lib/regra-credito'
 import { divideCredito, saldoDoCredito } from '@/lib/saldo-credito'
 import { um, type CreditoLinha, type Membro, type Operador } from './useOperador'
 
@@ -22,9 +22,7 @@ function situacaoEm(op: Operador, credito: CreditoLinha, membro: Membro, data: s
   if (!sorteio) return null
   return situacaoDoCredito({
     dataSorteio: sorteio.data_sorteio,
-    fimDoCiclo: fimDoCiclo(op.calendarios.filter((linha) => linha.grupo_id === membro.grupo_id), { data: sorteio.data_sorteio, mes: sorteio.mes }),
-    pagamentos: op.pagamentos.filter((pagamento) => pagamento.membro_id === membro.id),
-    usos: op.usos.filter((uso) => uso.credito_id === credito.id),
+    fimDoCredito: fimDoCredito(op.calendarios.filter((linha) => linha.grupo_id === membro.grupo_id), { data: sorteio.data_sorteio, mes: sorteio.mes }),
     data,
   })
 }
@@ -106,7 +104,7 @@ export function Creditos({ op, grupoId }: { op: Operador; grupoId: string }) {
   const podeDividir = divideCredito(planoDoUso?.slug, planoDoUso?.nome)
   const saldoDoUso = usoDe ? saldoDoCredito(usoDe.credito.valor_centavos, op.usos, usoDe.credito.id) : 0
   const naDataDoUso = usoDe && data ? situacaoEm(op, usoDe.credito, usoDe.membro, data) : null
-  const foraDoPrazo = naDataDoUso != null && !permiteUso(naDataDoUso.fase)
+  const foraDoPrazo = naDataDoUso != null && naDataDoUso.fase !== 'liberado'
   const precoDoUso = procedimentoId && slugDoUso ? precoNoPlano(procedimentoPorId(procedimentoId), slugDoUso) : null
   const erroNoDialogo = erro && aviso ? <p role="alert" className="text-sm text-[#A52751]">{aviso}</p> : null
 
@@ -129,8 +127,7 @@ export function Creditos({ op, grupoId }: { op: Operador; grupoId: string }) {
             const situacao = situacaoEm(op, credito, membro, hoje)
             const podeLiberar = credito.status === 'a_liberar' && !bloqueado
             // Fora do prazo, o botão continua para quem fez o procedimento a tempo e só registrou depois.
-            const semDataPossivel = situacao?.fase === 'aguardando_sexta' && usos.some((uso) => uso.status === 'ativo')
-            const podeUsar = credito.status === 'liberado' && !bloqueado && saldo > 0 && !semDataPossivel
+            const podeUsar = credito.status === 'liberado' && !bloqueado && saldo > 0
             return (
               <li key={credito.id} className="space-y-3 py-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">

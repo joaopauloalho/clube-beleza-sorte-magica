@@ -11,12 +11,12 @@ O projeto Supabase é só o `ooyyenjndsaptlxidgko`. Não use o projeto `pvkrwjry
 | Mensalidade | 12 de R$ 99 | 12 de R$ 149 |
 | Crédito ao ser sorteada | R$ 1.500 | R$ 2.400 |
 | Desconto de membro | 15% | 20% |
-| Na entrada | Peeling | Microagulhamento |
+| Presente de boas-vindas | Peeling | Microagulhamento |
 
 - Um grupo por vez, com até 50 vagas e os dois planos misturados. Pode começar com 12 pessoas ou mais, e o calendário se ajusta ao tamanho real.
 - Com 50 integrantes, são 5, 5, 4, 5, 4, 5, 4, 5, 4, 5 e 4 sorteadas do mês 1 ao mês 11. O mês 12 só tem mensalidade.
 - Mensalidade no dia 5 e sorteio no dia 10. "Em dia" é calculado pelos pagamentos na hora de sortear, de usar o crédito e de mostrar a tela.
-- Crédito em duas partes: um procedimento em até 60 dias após o sorteio, e o restante por 60 dias a partir da 6ª mensalidade paga. Tudo termina no fim do mês 12.
+- O crédito inteiro pode ser usado a partir do dia do sorteio. O prazo é um só para o grupo: até 1 ano depois do primeiro sorteio. As mensalidades e os sorteios terminam em 12 meses.
 
 Os valores ficam em `src/lib/plans.ts`, os textos em `src/lib/copy.ts` e `src/lib/regulamento.ts`, e a regra do crédito em `src/lib/regra-credito.ts`. O banco aplica as mesmas regras e grava o texto do aceite. Os testes comparam os dois lados: mudou um valor, um prazo ou um texto de aceite, crie uma migration na mesma entrega.
 

@@ -18,6 +18,11 @@ export function formatarReais(valor: number): string {
   return moeda.format(valor)
 }
 
+/** Valor redondo sai sem os centavos: R$ 149. */
+export function formatarReaisCurto(valor: number): string {
+  return formatarReais(valor).replace(/,00$/, '')
+}
+
 export function formatarData(iso: string | null | undefined): string {
   if (!iso) return '—'
   const soData = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)

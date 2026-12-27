@@ -90,7 +90,7 @@ function ResumoDoPlano({ plano }: { plano: PlanoPublico }) {
         ['Plano', plano.nomeCurto],
         ['Mensalidade', `${CYCLE_MONTHS} de ${formatarReais(plano.mensalidade)}`],
         ['Crédito ao ser sorteada', formatarReais(plano.credito)],
-        ['Na entrada', ofertaDoPlano(plano).entradaNome],
+        ['Presente de boas-vindas', ofertaDoPlano(plano).entradaNome],
         ['Preço de membro', `${Math.round(plano.desconto * 100)}% de desconto`],
       ].map(([nome, valor]) => (
         <div key={nome} className="flex items-baseline justify-between gap-4 border-t border-[#D9CCC5] py-3">
@@ -207,7 +207,7 @@ export default function Adesao() {
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-[17px] leading-relaxed text-[#6B5560] marker:text-[#A52751]">
                 <li>A clínica avisa a data de início do grupo. Até lá, nada é cobrado.</li>
                 <li>A primeira mensalidade vence no dia {DIA_PAGAMENTO} do mês de início.</li>
-                <li>Com ela paga, você marca o procedimento de entrada e já participa do sorteio do dia {DIA_SORTEIO}.</li>
+                <li>Com ela paga, você marca o seu presente de boas-vindas e já participa do sorteio do dia {DIA_SORTEIO}.</li>
               </ol>
             </section>
           </div>

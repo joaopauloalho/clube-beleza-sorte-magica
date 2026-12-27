@@ -19,7 +19,7 @@ import { mesPorExtenso, numeroDaVaga } from '@/lib/operador-resumo'
 import { nomeCurtoDoPlano } from '@/lib/planos-publicos'
 import { CYCLE_MONTHS, getPlanBySlug } from '@/lib/plans'
 import { ofertaDoPlano } from '@/lib/procedimentos'
-import { fimDoCiclo, fraseDoCredito, situacaoDoCredito } from '@/lib/regra-credito'
+import { fimDoCredito, fraseDoCredito, situacaoDoCredito } from '@/lib/regra-credito'
 import { saldoDoCredito } from '@/lib/saldo-credito'
 import { supabase } from '@/lib/supabase'
 import { useAdesaoAberta } from '@/lib/use-adesao-aberta'
@@ -106,9 +106,7 @@ function CartaoDoCredito({ credito, dados, emDia, hoje }: { credito: Credito; da
   const situacao = dataSorteio
     ? situacaoDoCredito({
         dataSorteio,
-        fimDoCiclo: fimDoCiclo(meses.map((linha) => ({ mes: linha.mes, data_prevista: linha.data })), { data: dataSorteio, mes: credito.mes }),
-        pagamentos: dados.pagamentos,
-        usos,
+        fimDoCredito: fimDoCredito(meses.map((linha) => ({ mes: linha.mes, data_prevista: linha.data })), { data: dataSorteio, mes: credito.mes }),
         data: hoje,
       })
     : null
@@ -264,7 +262,7 @@ function Conteudo({ dados, token }: { dados: Dados; token: string }) {
         <ul className="mt-3 border-b border-[#E4D9D3] text-[17px] leading-relaxed">
           {!sorteada && <li className="border-t border-[#E4D9D3] py-3">{formatarReais(Number(plano?.credito_sorteio ?? 0))} em crédito ao ser sorteada</li>}
           <li className="border-t border-[#E4D9D3] py-3">{Number(plano?.preco_membro_pct ?? 0)}% de desconto na tabela da clínica, com a mensalidade em dia</li>
-          {noSite && <li className="border-t border-[#E4D9D3] py-3">{ofertaDoPlano({ slug: noSite.slug, total12: noSite.total12, credito: noSite.credito }).entradaNome} na entrada, com a primeira mensalidade paga</li>}
+          {noSite && <li className="border-t border-[#E4D9D3] py-3">{ofertaDoPlano({ slug: noSite.slug, total12: noSite.total12, credito: noSite.credito }).entradaNome} de presente de boas-vindas, com a primeira mensalidade paga</li>}
           <li className="border-t border-[#E4D9D3] py-3">{CYCLE_MONTHS} mensalidades de {formatarReais(Number(plano?.preco ?? 0))}, sempre no dia {DIA_PAGAMENTO}</li>
         </ul>
         <Link to="/regulamento" className={`mt-3 ${LINK}`}>Ler o regulamento</Link>

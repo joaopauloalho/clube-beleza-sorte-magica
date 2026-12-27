@@ -1,5 +1,3 @@
-import { formatarReais } from './format.js'
-
 export type PlanSlug = 'suprema' | 'radiante'
 
 export interface Plan {
@@ -59,23 +57,4 @@ export function precoEmCentavos(reais: number): number {
 /** Crédito do plano menos o que a pessoa paga nas 12 mensalidades. */
 export function bonusEmServicos(credito: number, total12: number): number {
   return credito - total12
-}
-
-const DIAS_NO_MES = 30
-
-/**
- * Mensalidade dividida por 30.
- * Valor exato no centavo sai como preço. Se o valor real fica a até cinco centavos
- * do décimo seguinte, a frase diz "menos de" esse décimo. Nos outros casos, arredonda ao centavo.
- */
-export function frasePorDia(mensalidade: number): string {
-  const dia = mensalidade / DIAS_NO_MES
-  const centavos = Math.round((dia + Number.EPSILON) * 100) / 100
-  const exatoNoCentavo = Math.abs(dia * 100 - Math.round(dia * 100)) < 1e-6
-  if (exatoNoCentavo) return `${formatarReais(centavos)} por dia`
-  const proximoDecimo = Math.ceil((dia - 1e-9) * 10) / 10
-  if (proximoDecimo - dia > 0 && proximoDecimo - dia <= 0.05) {
-    return `menos de ${formatarReais(proximoDecimo)} por dia`
-  }
-  return `${formatarReais(centavos)} por dia`
 }

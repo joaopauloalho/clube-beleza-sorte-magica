@@ -81,16 +81,10 @@ export function fraseEconomia(tabela: number, preco: number): string | null {
   return `você economiza ${formatarReais(valor)}`
 }
 
-/** Procedimento feito na entrada, com a primeira mensalidade paga. */
+/** Presente de boas-vindas, com a primeira mensalidade paga. */
 const PROCEDIMENTO_DE_ENTRADA: Record<PlanSlug, string> = {
   suprema: 'mmp',
   radiante: 'peeling',
-}
-
-/** Combinação que cabe no crédito de cada plano, pelo preço de membro. O teste confere a soma. */
-const EXEMPLO_DO_CREDITO: Record<PlanSlug, readonly string[]> = {
-  suprema: ['toxina-botulinica', 'preenchimento', 'mmp', 'peeling'],
-  radiante: ['toxina-botulinica', 'peeling', 'limpeza'],
 }
 
 export interface OfertaPlano {
@@ -100,6 +94,8 @@ export interface OfertaPlano {
   entradaTabela: number
   credito: number
   bonus: number
+  /** Tudo o que a integrante recebe no ano: o crédito mais o presente de boas-vindas. */
+  recebe: number
 }
 
 export function ofertaDoPlano(plano: { slug: PlanSlug; total12: number; credito: number }): OfertaPlano {
@@ -111,22 +107,6 @@ export function ofertaDoPlano(plano: { slug: PlanSlug; total12: number; credito:
     entradaTabela: entrada.tabela,
     credito: plano.credito,
     bonus: bonusEmServicos(plano.credito, plano.total12),
-  }
-}
-
-export interface ExemploDoCredito {
-  itens: { id: string; nome: string; preco: number }[]
-  /** Soma pelo preço de membro: é o que sai do crédito. */
-  total: number
-  /** A mesma lista pelo preço de tabela. */
-  totalNaTabela: number
-}
-
-export function exemploDoCredito(slug: PlanSlug): ExemploDoCredito {
-  const itens = EXEMPLO_DO_CREDITO[slug].map(procedimentoPorId)
-  return {
-    itens: itens.map((item) => ({ id: item.id, nome: item.nome, preco: precoNoPlano(item, slug) })),
-    total: itens.reduce((soma, item) => soma + precoNoPlano(item, slug), 0),
-    totalNaTabela: itens.reduce((soma, item) => soma + item.tabela, 0),
+    recebe: plano.credito + entrada.tabela,
   }
 }
