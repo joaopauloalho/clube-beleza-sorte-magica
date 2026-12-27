@@ -4,15 +4,19 @@ import type { PGlite } from '@electric-sql/pglite'
 import { TEXTO_OPTIN_LISTA, TEXTO_OPTIN_WHATSAPP } from '../../src/lib/copy'
 import { PLANS } from '../../src/lib/plans'
 import { TEXTO_REGULAMENTO, VERSAO_REGULAMENTO } from '../../src/lib/regulamento'
-import { criarBanco, lerMigration, linhas, ULTIMA_MIGRATION, valor } from './banco'
+import { criarBanco, lerMigration, linhas, MIGRATION_DO_LANCAMENTO, migrations, valor } from './banco'
 
 /** Banco com gente antiga dentro, antes e depois da migration de lançamento. */
 let db: PGlite
 let leadsAntes: unknown
 let planosAntes: Array<Record<string, unknown>>
 
+async function aplicarDoLancamentoEmDiante() {
+  for (const nome of migrations().filter((item) => item >= MIGRATION_DO_LANCAMENTO)) await db.exec(lerMigration(nome))
+}
+
 before(async () => {
-  db = await criarBanco({ antesDe: ULTIMA_MIGRATION })
+  db = await criarBanco({ antesDe: MIGRATION_DO_LANCAMENTO })
   await db.exec(`
     insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000000001', 'assinante.antiga@exemplo.test');
     insert into public.leads (id, nome, email, whatsapp, whatsapp_normalizado, cpf, status, user_id)
@@ -25,7 +29,7 @@ before(async () => {
   `)
   leadsAntes = await linhas(db, 'select * from public.leads order by id')
   planosAntes = await linhas(db, 'select * from public.planos order by id')
-  await db.exec(lerMigration(ULTIMA_MIGRATION))
+  await aplicarDoLancamentoEmDiante()
 })
 
 after(() => db.close())
@@ -64,7 +68,7 @@ test('os dois planos à venda têm os valores de src/lib/plans.ts e nenhum produ
 })
 
 test('aplicar duas vezes não duplica plano nem quebra', async () => {
-  await db.exec(lerMigration(ULTIMA_MIGRATION))
+  await aplicarDoLancamentoEmDiante()
   assert.equal(await valor(db, 'select count(*)::int from public.planos'), 5)
   assert.equal(await valor(db, 'select count(*)::int from public.planos where ativo'), 2)
 })

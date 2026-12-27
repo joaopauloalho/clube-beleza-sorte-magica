@@ -7,9 +7,10 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { TituloDaEtapa } from '@/components/TituloDaEtapa'
 import { Button } from '@/components/ui/button'
 import { useTitulo } from '@/hooks/use-titulo'
-import { CTA_LISTA, LINHA_SORTEIO, PROMESSA_LISTA, TEXTO_OPTIN_LISTA } from '@/lib/copy'
+import { LINHA_SORTEIO, PROMESSA_LISTA, TEXTO_OPTIN_LISTA } from '@/lib/copy'
 import { focarPrimeiroErro } from '@/lib/foco'
-import { formatarReais } from '@/lib/format'
+import { ofertaDoPlano } from '@/lib/procedimentos'
+import { formatarReaisCurto } from '@/lib/format'
 import { origemDaVisita } from '@/lib/origem-da-visita'
 import { CYCLE_MONTHS, GROUP_SIZE } from '@/lib/plans'
 import { supabase, supabaseConfigured } from '@/lib/supabase'
@@ -123,7 +124,7 @@ export default function ListaEspera() {
               />
               <Aceite id="autorizou" required marcado={autorizou} onMudar={setAutorizou} erro={erros.autorizou}>{TEXTO_OPTIN_LISTA}</Aceite>
               {falha && <p role="alert" className="text-[16px] leading-snug text-destructive">{falha}</p>}
-              <Button type="submit" size="lg" className="w-full" disabled={enviando}>{enviando ? 'Enviando…' : CTA_LISTA}</Button>
+              <Button type="submit" size="lg" className="w-full" disabled={enviando}>{enviando ? 'Enviando…' : 'Entrar na lista'}</Button>
             </form>
 
             <section aria-labelledby="resumo" className="self-end">
@@ -132,7 +133,7 @@ export default function ListaEspera() {
                 <li className="border-t border-[#D9CCC5] py-3.5">Um grupo de até {GROUP_SIZE} pessoas, na clínica da Giulia Assis, em Londrina.</li>
                 {planos.map((plano) => (
                   <li key={plano.slug} className="border-t border-[#D9CCC5] py-3.5">
-                    <span className="font-medium text-[#2A1420]">{plano.nomeCurto}:</span> {CYCLE_MONTHS} mensalidades de {formatarReais(plano.mensalidade)} e {formatarReais(plano.credito)} em crédito ao ser sorteada.
+                    <span className="font-medium text-[#2A1420]">{plano.nomeCurto}:</span> {CYCLE_MONTHS} mensalidades de {formatarReaisCurto(plano.mensalidade)}, {ofertaDoPlano(plano).entradaNome.toLowerCase()} de presente de boas-vindas e {formatarReaisCurto(plano.credito)} em crédito ao ser sorteada.
                   </li>
                 ))}
                 <li className="border-t border-[#D9CCC5] py-3.5">{LINHA_SORTEIO}</li>

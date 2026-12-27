@@ -46,7 +46,7 @@ export default function Regulamento() {
                       ['Mensalidade', `${CYCLE_MONTHS} de ${formatarReais(plano.mensalidade)}`],
                       ['Crédito', formatarReais(plano.credito)],
                       ['Desconto', `${Math.round(plano.desconto * 100)}%`],
-                      ['Entrada', ofertaDoPlano(plano).entradaNome],
+                      ['Presente', ofertaDoPlano(plano).entradaNome],
                     ].map(([nome, valor]) => (
                       <div key={nome} className="flex items-baseline justify-between gap-3 py-1">
                         <dt className="text-[#6B5560]">{nome}</dt>

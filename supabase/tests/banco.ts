@@ -61,7 +61,7 @@ insert into public.leads (nome, email, whatsapp, cpf) values
   ('Cadastro Antigo Dois', 'antiga2@exemplo.test', '(43) 98888-0002', null);
 `
 
-export const ULTIMA_MIGRATION = '20261226180000_lancamento_50_vagas.sql'
+export const MIGRATION_DO_LANCAMENTO = '20261226180000_lancamento_50_vagas.sql'
 
 export function migrations(): string[] {
   return readdirSync(PASTA).filter((nome) => nome.endsWith('.sql')).sort()

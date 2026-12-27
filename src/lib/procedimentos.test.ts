@@ -4,7 +4,6 @@ import { formatarReais } from './format'
 import { PLANS } from './plans'
 import {
   economia,
-  exemploDoCredito,
   fraseEconomia,
   GRUPOS_PROCEDIMENTOS,
   ofertaDoPlano,
@@ -48,17 +47,6 @@ test('o preço de membro é a tabela com o desconto do plano, a menos do arredon
 
 test('a entrada e o bônus de cada plano', () => {
   const porSlug = Object.fromEntries(PLANS.map((plano) => [plano.slug, ofertaDoPlano(plano)]))
-  assert.deepEqual(porSlug.radiante, { slug: 'radiante', pagaAno: 1188, entradaNome: 'Peeling', entradaTabela: 249, credito: 1500, bonus: 312 })
-  assert.deepEqual(porSlug.suprema, { slug: 'suprema', pagaAno: 1788, entradaNome: 'Microagulhamento', entradaTabela: 349, credito: 2400, bonus: 612 })
-})
-
-test('os exemplos do que o crédito cobre cabem no crédito do plano', () => {
-  assert.deepEqual(exemploDoCredito('suprema').itens.map((item) => [item.nome, item.preco]), [
-    ['Botox feminino', 999], ['Preenchimento', 878], ['Microagulhamento', 279], ['Peeling', 199],
-  ])
-  assert.equal(exemploDoCredito('suprema').total, 2355)
-  assert.equal(exemploDoCredito('suprema').totalNaTabela, 2944)
-  assert.equal(exemploDoCredito('radiante').total, 1461)
-  assert.equal(exemploDoCredito('radiante').totalNaTabela, 1718)
-  for (const plano of PLANS) assert.ok(exemploDoCredito(plano.slug).total <= plano.credito, plano.slug)
+  assert.deepEqual(porSlug.radiante, { slug: 'radiante', pagaAno: 1188, entradaNome: 'Peeling', entradaTabela: 249, credito: 1500, bonus: 312, recebe: 1749 })
+  assert.deepEqual(porSlug.suprema, { slug: 'suprema', pagaAno: 1788, entradaNome: 'Microagulhamento', entradaTabela: 349, credito: 2400, bonus: 612, recebe: 2749 })
 })

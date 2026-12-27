@@ -7,7 +7,7 @@ import { formatarData, formatarReais } from './format.js'
  * (texto_consentimento). Mudou aqui, precisa de versão nova e de migration nova; o teste do
  * repositório compara os dois. Preço e crédito não entram: eles vão no aceite do plano escolhido.
  */
-export const VERSAO_REGULAMENTO = '2026-12-26'
+export const VERSAO_REGULAMENTO = '2026-12-27'
 
 export interface SecaoDoRegulamento {
   id: string
@@ -48,19 +48,18 @@ export const REGULAMENTO: readonly SecaoDoRegulamento[] = [
     titulo: 'O crédito',
     itens: [
       'Cada sorteada recebe o crédito do seu plano, para usar em procedimentos da clínica pelo preço de membro.',
-      'Um procedimento pode ser feito logo após o sorteio, em até 60 dias.',
-      'O restante do crédito abre com a 6ª mensalidade paga e vale por 60 dias, contados desse pagamento ou do sorteio, o que acontecer por último.',
-      'Se o primeiro procedimento não for feito em 60 dias, o valor não se perde: ele entra no restante.',
-      'Nenhum prazo passa do último dia do mês 12.',
+      'O crédito inteiro pode ser usado a partir do dia do sorteio, de uma vez ou aos poucos.',
+      'O crédito pode ser usado até 1 ano depois do primeiro sorteio do grupo. A data é a mesma para todas, em qualquer mês em que tenham sido sorteadas.',
+      'Depois dessa data, o saldo que não foi usado deixa de valer.',
       'No Suprema, o crédito pode ser dividido com outra pessoa. No Radiante, o uso é só da titular.',
     ],
   },
   {
     id: 'desconto',
-    titulo: 'O desconto e a entrada',
+    titulo: 'O desconto e o presente de boas-vindas',
     itens: [
       'O desconto do plano vale durante os 12 meses, sobre a tabela da clínica, no que for feito fora do crédito.',
-      'Com a primeira mensalidade paga, a integrante do Radiante faz um peeling e a do Suprema faz um microagulhamento, com horário marcado.',
+      'Com a primeira mensalidade paga, a integrante recebe o presente de boas-vindas: um peeling no Radiante ou um microagulhamento no Suprema, com horário marcado.',
     ],
   },
   {
